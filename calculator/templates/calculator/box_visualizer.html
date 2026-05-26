@@ -1,0 +1,340 @@
+{% extends "calculator/base.html" %}
+{% block title %}3D Box Visualizer — BoxCraft Pro{% endblock %}
+{% block extra_head %}
+<style>
+.viz-card{background:rgba(255,255,255,.038);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);border-radius:18px;overflow:hidden;position:relative}
+.viz-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(249,115,22,.35),rgba(255,255,255,.15),rgba(249,115,22,.35),transparent)}
+#box-canvas{display:block;margin:auto;cursor:grab}
+.dim-input{background:rgba(0,0,0,.35);border:1.5px solid rgba(255,255,255,.08);border-radius:10px;padding:.55rem .75rem;font-size:.85rem;color:#e8ddd5;width:100%;outline:none;font-family:'Space Grotesk',sans-serif;font-weight:600;transition:border-color .2s,box-shadow .2s}
+.dim-input:focus{border-color:#f97316;box-shadow:0 0 0 2px rgba(249,115,22,.12)}
+.dim-label{font-size:.65rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(200,180,160,.4);margin-bottom:.4rem;display:block}
+.canvas-bg{background:radial-gradient(ellipse at 50% 40%,rgba(249,115,22,.04) 0%,rgba(10,6,2,1) 70%)}
+.spec-row{display:flex;justify-content:space-between;align-items:center;padding:.42rem 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.spec-row:last-child{border-bottom:none}
+.tab-btn{display:inline-flex;align-items:center;gap:6px;padding:.5rem 1.1rem;border-radius:10px;font-size:.82rem;font-weight:600;cursor:pointer;border:none;transition:background .2s,color .2s}
+.tab-active{background:linear-gradient(135deg,#f97316,#ea580c);color:white;box-shadow:0 2px 12px rgba(249,115,22,.35)}
+.tab-inactive{background:rgba(255,255,255,.06);color:rgba(200,180,160,.6);border:1px solid rgba(255,255,255,.08)}
+.tab-inactive:hover{background:rgba(255,255,255,.1);color:rgba(232,221,213,.8)}
+</style>
+{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8 animate-in">
+
+  <!-- Header row -->
+  <div class="flex items-start justify-between mb-7 reveal">
+    <div class="flex items-center gap-3">
+      <div class="h-10 w-10 rounded-xl flex items-center justify-center accent-grad" style="box-shadow:0 4px 16px rgba(249,115,22,.38);flex-shrink:0">
+        <svg style="height:18px;width:18px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold text-white" style="letter-spacing:-.03em;font-family:'Space Grotesk',sans-serif">3D Box Visualizer</h1>
+          <span style="display:inline-flex;align-items:center;padding:.2rem .6rem;border-radius:999px;font-size:.65rem;font-weight:700;letter-spacing:.06em;background:rgba(249,115,22,.13);color:#fb923c;border:1px solid rgba(249,115,22,.24)">Admin Tool</span>
+        </div>
+        <p class="text-sm mt-0.5" style="color:rgba(200,180,160,.5)">Interactive 3D preview and paper cutting diagram generator</p>
+      </div>
+    </div>
+    <a href="/admin-panel/" class="btn-secondary" style="padding:.42rem .9rem;font-size:.82rem;flex-shrink:0">
+      <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Admin Panel
+    </a>
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-4">
+
+    <!-- Left: Controls -->
+    <div class="space-y-4">
+
+      <!-- Box Dimensions -->
+      <div class="viz-card p-5">
+        <p class="section-label mb-4">Box Dimensions</p>
+        <div class="space-y-4">
+          <div>
+            <label class="dim-label" for="inp-l">Length (mm)</label>
+            <input id="inp-l" type="number" class="dim-input" value="250" min="50" max="2000" oninput="renderBox()" />
+          </div>
+          <div>
+            <label class="dim-label" for="inp-w">Width (mm)</label>
+            <input id="inp-w" type="number" class="dim-input" value="200" min="50" max="2000" oninput="renderBox()" />
+          </div>
+          <div>
+            <label class="dim-label" for="inp-h">Height (mm)</label>
+            <input id="inp-h" type="number" class="dim-input" value="150" min="20" max="1000" oninput="renderBox()" />
+          </div>
+          <div>
+            <label class="dim-label" for="inp-ups">Number of UPS</label>
+            <input id="inp-ups" type="number" class="dim-input" value="1" min="1" max="20" oninput="renderBox()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Calculated Dimensions -->
+      <div class="viz-card p-5">
+        <p class="section-label mb-3">Calculated Dimensions</p>
+        <div>
+          <div class="spec-row"><span style="font-size:.78rem;color:rgba(200,180,160,.45)">Cutting Length</span><span id="out-cl" class="font-semibold text-white" style="font-size:.8rem;font-family:'Space Grotesk',sans-serif">—</span></div>
+          <div class="spec-row"><span style="font-size:.78rem;color:rgba(200,180,160,.45)">Decal Size</span><span id="out-sw" class="font-semibold text-white" style="font-size:.8rem;font-family:'Space Grotesk',sans-serif">—</span></div>
+          <div class="spec-row"><span style="font-size:.78rem;color:rgba(200,180,160,.45)">Sheet Area</span><span id="out-sa" class="font-semibold text-white" style="font-size:.8rem;font-family:'Space Grotesk',sans-serif">—</span></div>
+          <div class="spec-row"><span style="font-size:.78rem;color:rgba(200,180,160,.45)">No. of UPS</span><span id="out-ups" class="font-semibold text-white" style="font-size:.8rem;font-family:'Space Grotesk',sans-serif">—</span></div>
+        </div>
+        <a href="/estimator/" class="btn-primary w-full justify-center mt-4" style="font-size:.82rem;padding:.55rem">
+          <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Open in Estimator
+        </a>
+      </div>
+    </div>
+
+    <!-- Right: Tabs + Canvas -->
+    <div class="lg:col-span-3">
+
+      <!-- Tabs -->
+      <div class="flex items-center gap-2 mb-4">
+        <button id="tab-3d" class="tab-btn tab-active" onclick="switchTab('3d')">3D Box View</button>
+        <button id="tab-cut" class="tab-btn tab-inactive" onclick="switchTab('cut')">Paper Cutting Diagram</button>
+      </div>
+
+      <!-- 3D Box View Panel -->
+      <div id="panel-3d" class="viz-card canvas-bg" style="min-height:480px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem">
+        <div style="font-size:.7rem;color:rgba(200,180,160,.3);margin-bottom:.5rem;letter-spacing:.04em">Drag to rotate &nbsp;&middot;&nbsp; Scroll to zoom</div>
+        <canvas id="box-canvas" style="max-width:100%;height:auto"></canvas>
+      </div>
+
+      <!-- Paper Cutting Diagram Panel -->
+      <div id="panel-cut" class="viz-card" style="display:none;padding:1.5rem">
+        <canvas id="cut-canvas" style="max-width:100%;border-radius:10px;background:rgba(0,0,0,.3)"></canvas>
+        <div class="flex items-center gap-5 mt-3">
+          <div class="flex items-center gap-1.5">
+            <div style="width:22px;height:2px;background:#f97316"></div>
+            <span style="font-size:.68rem;color:rgba(200,180,160,.5)">Cut</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div style="width:22px;height:1px;border-top:1.5px dashed rgba(251,191,36,.7)"></div>
+            <span style="font-size:.68rem;color:rgba(200,180,160,.5)">Fold</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div style="width:22px;height:1px;background:rgba(200,180,160,.4)"></div>
+            <span style="font-size:.68rem;color:rgba(200,180,160,.5)">Dims</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var ply=3;
+  var rotAngle=30, isDragging=false, lastMouseX=0, zoomScale=1;
+  var currentTab='3d';
+
+  function switchTab(tab){
+    currentTab=tab;
+    document.getElementById('panel-3d').style.display=tab==='3d'?'flex':'none';
+    document.getElementById('panel-cut').style.display=tab==='cut'?'block':'none';
+    document.getElementById('tab-3d').className='tab-btn '+(tab==='3d'?'tab-active':'tab-inactive');
+    document.getElementById('tab-cut').className='tab-btn '+(tab==='cut'?'tab-active':'tab-inactive');
+    if(tab==='cut')drawCutDiagram(getVal('inp-l',250),getVal('inp-w',200),getVal('inp-h',150));
+    else draw3D(getVal('inp-l',250),getVal('inp-w',200),getVal('inp-h',150));
+  }
+  window.switchTab=switchTab;
+
+  function getVal(id,def){var v=parseFloat(document.getElementById(id)&&document.getElementById(id).value);return isNaN(v)?def:Math.max(10,v);}
+
+  function renderBox(){
+    var L=getVal('inp-l',250),W=getVal('inp-w',200),H=getVal('inp-h',150);
+    var ups=Math.max(1,parseInt(document.getElementById('inp-ups')&&document.getElementById('inp-ups').value)||1);
+    var plyThick={3:4,5:7,7:10}[ply]||4;
+    var flap=H/2+20;
+    var sheetL=Math.round(2*(L+W)+40+plyThick*2);
+    var sheetW=Math.round(H+flap*2+plyThick);
+    var cutL=Math.round(2*(L+H+40));
+    var areaM2=(sheetL*sheetW/1000000).toFixed(4);
+    var el=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
+    el('out-cl',cutL+' mm');
+    el('out-sw',sheetW+' mm');
+    el('out-sa',areaM2+' m²');
+    el('out-ups',ups+' up'+(ups>1?'s':''));
+    if(currentTab==='3d')draw3D(L,W,H);
+    else drawCutDiagram(L,W,H);
+  }
+
+  function draw3D(L,W,H){
+    var canvas=document.getElementById('box-canvas');
+    if(!canvas)return;
+    var container=canvas.parentElement;
+    var size=Math.min(container.clientWidth||560,720);
+    var cH=Math.round(size*0.72);
+    canvas.width=size; canvas.height=cH;
+    var ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,size,cH);
+
+    var maxDim=Math.max(L,W,H);
+    var sc=(size*0.27*zoomScale)/maxDim;
+    var lx=L*sc, lz=W*sc, ly=H*sc;
+    var ax=Math.cos(Math.PI/6), ay=Math.sin(Math.PI/6);
+    var rot=rotAngle*(Math.PI/180);
+    var cosR=Math.cos(rot), sinR=Math.sin(rot);
+    var cx=size/2, cy=cH*0.58;
+
+    function proj(x,y,z){
+      var rx=x*cosR-z*sinR, rz=x*sinR+z*cosR;
+      return{x:cx+(rx-rz)*ax, y:cy-y-(rx+rz)*ay};
+    }
+
+    var p={
+      A:proj(0,0,0), B:proj(lx,0,0), C:proj(lx,0,lz), D:proj(0,0,lz),
+      E:proj(0,ly,0), F:proj(lx,ly,0), G:proj(lx,ly,lz), H2:proj(0,ly,lz)
+    };
+
+    /* shadow */
+    ctx.save();
+    var sg=ctx.createRadialGradient(cx,cy+4,0,cx,cy+4,lx*ax*1.4+lz*ax*1.4);
+    sg.addColorStop(0,'rgba(0,0,0,.45)'); sg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.globalAlpha=.6;
+    ctx.beginPath(); ctx.ellipse(cx,cy+6,(lx*ax+lz*ax)*.9,(lx*ay+lz*ay)*.55,0,0,Math.PI*2);
+    ctx.fillStyle=sg; ctx.fill(); ctx.restore();
+
+    function face(pts,fill,stroke,lw){
+      ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+      pts.slice(1).forEach(function(pt){ctx.lineTo(pt.x,pt.y)});
+      ctx.closePath();
+      ctx.fillStyle=fill; ctx.fill();
+      ctx.strokeStyle=stroke||'rgba(249,115,22,.5)';
+      ctx.lineWidth=lw||1.2; ctx.stroke();
+    }
+
+    face([p.A,p.B,p.C,p.D],'rgba(80,35,5,.35)','rgba(249,115,22,.18)',0.8);
+    face([p.A,p.B,p.F,p.E],'rgba(249,115,22,.22)','rgba(249,115,22,.55)',1.2);
+    face([p.D,p.C,p.G,p.H2],'rgba(234,88,12,.38)','rgba(249,115,22,.65)',1.2);
+    face([p.B,p.C,p.G,p.F],'rgba(249,115,22,.30)','rgba(249,115,22,.72)',1.4);
+    face([p.E,p.F,p.G,p.H2],'rgba(251,146,60,.55)','rgba(249,115,22,.90)',1.6);
+
+    function glowEdge(a,b,alpha){
+      var g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+      var c='rgba(249,115,22,';
+      g.addColorStop(0,c+'0)'); g.addColorStop(.45,c+(alpha||.7)+')'); g.addColorStop(1,c+'0)');
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=g; ctx.lineWidth=2; ctx.stroke();
+    }
+    glowEdge(p.E,p.F,.8); glowEdge(p.F,p.G,.8); glowEdge(p.G,p.H2,.8); glowEdge(p.H2,p.E,.8);
+    glowEdge(p.B,p.F,.6); glowEdge(p.C,p.G,.6); glowEdge(p.D,p.H2,.5);
+
+    var hi=ctx.createLinearGradient(p.E.x,p.E.y,p.G.x,p.G.y);
+    hi.addColorStop(0,'rgba(255,200,120,.18)'); hi.addColorStop(1,'rgba(255,200,120,0)');
+    ctx.beginPath(); ctx.moveTo(p.E.x,p.E.y); ctx.lineTo(p.F.x,p.F.y); ctx.lineTo(p.G.x,p.G.y); ctx.lineTo(p.H2.x,p.H2.y);
+    ctx.closePath(); ctx.fillStyle=hi; ctx.fill();
+
+    /* Dimension labels ON the box */
+    ctx.font='bold 12px Inter,sans-serif'; ctx.textAlign='center';
+    function label(a,b,text,offX,offY){
+      var mx=(a.x+b.x)/2+offX, my=(a.y+b.y)/2+offY;
+      ctx.fillStyle='rgba(0,0,0,.6)';
+      var tw=ctx.measureText(text).width;
+      ctx.fillRect(mx-tw/2-5,my-10,tw+10,18);
+      ctx.fillStyle='rgba(249,115,22,.95)'; ctx.fillText(text,mx,my+2);
+    }
+    label(p.A,p.B,'L '+L+' mm',0,20);
+    label(p.B,p.F,'H '+H+' mm',26,0);
+    label(p.C,p.G,'W '+W+' mm',22,10);
+  }
+
+  function drawCutDiagram(L,W,H){
+    L=L||getVal('inp-l',250); W=W||getVal('inp-w',200); H=H||getVal('inp-h',150);
+    var flap=H/2+20;
+    var plyThick={3:4,5:7,7:10}[ply]||4;
+    var sL=Math.round(2*(L+W)+40+plyThick*2);
+    var sW=Math.round(H+flap*2+plyThick);
+    var canvas=document.getElementById('cut-canvas');
+    if(!canvas)return;
+    var parentW=canvas.parentElement.clientWidth-40||600;
+    var sc=Math.min(parentW/sL, 0.62);
+    sc=Math.max(sc,0.15);
+    var cW=Math.round(sL*sc+70), cH=Math.round(sW*sc+70);
+    canvas.width=cW; canvas.height=cH;
+    var ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,cW,cH);
+    var ox=35, oy=35;
+    var sw=sL*sc, sh=sW*sc;
+
+    ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(0,0,cW,cH);
+    ctx.fillStyle='rgba(249,115,22,.07)'; ctx.fillRect(ox,oy,sw,sh);
+
+    var fh=flap*sc;
+    ctx.fillStyle='rgba(249,115,22,.04)';
+    ctx.fillRect(ox,oy,sw,fh);
+    ctx.fillRect(ox,oy+sh-fh,sw,fh);
+
+    ctx.strokeStyle='rgba(249,115,22,.65)'; ctx.lineWidth=1.5; ctx.setLineDash([5,3]);
+    ctx.strokeRect(ox,oy,sw,sh); ctx.setLineDash([]);
+
+    ctx.strokeStyle='rgba(249,115,22,.4)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+    var cumX=ox;
+    [L,W,L,W].slice(0,-1).forEach(function(v){
+      cumX+=v*sc;
+      ctx.beginPath(); ctx.moveTo(cumX,oy); ctx.lineTo(cumX,oy+sh); ctx.stroke();
+    });
+
+    ctx.strokeStyle='rgba(251,191,36,.55)';
+    ctx.beginPath(); ctx.moveTo(ox,oy+fh); ctx.lineTo(ox+sw,oy+fh); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox,oy+sh-fh); ctx.lineTo(ox+sw,oy+sh-fh); ctx.stroke();
+    ctx.setLineDash([]);
+
+    var panelNames=['Left','Front','Right','Back'];
+    var panelWidths=[L,W,L,W];
+    var px=ox;
+    panelWidths.forEach(function(v,i){
+      /* flap top dim */
+      ctx.fillStyle='rgba(249,115,22,.55)'; ctx.font='8px Inter,sans-serif'; ctx.textAlign='center';
+      ctx.fillText(Math.round(flap)+' mm', px+v*sc/2, oy+fh/2+4);
+      /* mid label */
+      ctx.fillStyle='rgba(232,221,213,.7)'; ctx.font='bold 9px Inter,sans-serif';
+      ctx.fillText(panelNames[i], px+v*sc/2, oy+sh/2-6);
+      ctx.fillStyle='rgba(249,115,22,.6)'; ctx.font='8px Inter,sans-serif';
+      ctx.fillText(v+' mm', px+v*sc/2, oy+sh/2+8);
+      /* flap bottom dim */
+      ctx.fillStyle='rgba(249,115,22,.55)';
+      ctx.fillText(Math.round(flap)+' mm', px+v*sc/2, oy+sh-fh/2+4);
+      px+=v*sc;
+    });
+
+    ctx.fillStyle='rgba(249,115,22,.8)'; ctx.font='bold 10px Inter,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Cutting: '+sL+' mm', ox+sw/2, oy-14);
+    ctx.save(); ctx.translate(ox-18,oy+sh/2); ctx.rotate(-Math.PI/2);
+    ctx.fillText('Decal: '+sW+' mm',0,0); ctx.restore();
+
+    var areaM2=(sL*sW/1000000).toFixed(4);
+    ctx.fillStyle='rgba(200,180,160,.35)'; ctx.font='8px Inter,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Sheet: '+sL+' × '+sW+' mm | Area: '+areaM2+' m²', ox+sw/2, oy+sh+18);
+  }
+
+  /* Mouse controls */
+  var bc=document.getElementById('box-canvas');
+  if(bc){
+    bc.addEventListener('mousedown',function(e){isDragging=true;lastMouseX=e.clientX;bc.style.cursor='grabbing';});
+    document.addEventListener('mousemove',function(e){
+      if(!isDragging)return;
+      rotAngle+=(e.clientX-lastMouseX)*0.5;
+      lastMouseX=e.clientX; draw3D(getVal('inp-l',250),getVal('inp-w',200),getVal('inp-h',150));
+    });
+    document.addEventListener('mouseup',function(){isDragging=false;bc.style.cursor='grab';});
+    bc.addEventListener('wheel',function(e){
+      e.preventDefault();
+      zoomScale=Math.max(0.4,Math.min(3,zoomScale-e.deltaY*0.001));
+      draw3D(getVal('inp-l',250),getVal('inp-w',200),getVal('inp-h',150));
+    },{passive:false});
+    bc.addEventListener('touchstart',function(e){lastMouseX=e.touches[0].clientX;},{passive:true});
+    bc.addEventListener('touchmove',function(e){
+      rotAngle+=(e.touches[0].clientX-lastMouseX)*0.5;
+      lastMouseX=e.touches[0].clientX;
+      draw3D(getVal('inp-l',250),getVal('inp-w',200),getVal('inp-h',150));
+      e.preventDefault();
+    },{passive:false});
+  }
+
+  renderBox();
+  window.addEventListener('resize',function(){renderBox();});
+})();
+</script>
+{% endblock %}

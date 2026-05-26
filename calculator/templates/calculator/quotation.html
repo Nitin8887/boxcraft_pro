@@ -1,0 +1,553 @@
+{% extends "calculator/base.html" %}
+{% block title %}Quotation {{ q.quotation_number }} — BoxCraft Pro{% endblock %}
+{% block extra_head %}
+<style>
+.q-panel{background:rgba(255,255,255,.038);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);border-radius:18px;overflow:hidden;position:relative}
+.q-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(249,115,22,.35),rgba(255,255,255,.15),rgba(249,115,22,.35),transparent)}
+.q-panel-head{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;border-bottom:1px solid rgba(255,255,255,.06)}
+.q-panel-title{display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;color:rgba(232,221,213,.9);font-family:'Space Grotesk',sans-serif}
+.q-badge-pill{display:inline-flex;align-items:center;padding:.22rem .7rem;border-radius:999px;font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.badge-interactive{background:rgba(249,115,22,.13);color:#fb923c;border:1px solid rgba(249,115,22,.24)}
+.badge-admin{background:rgba(251,191,36,.12);color:#fcd34d;border:1px solid rgba(251,191,36,.22)}
+.dim-tag{font-size:.78rem;font-weight:600;color:rgba(200,180,160,.7);font-family:'Space Grotesk',sans-serif}
+.dim-val{color:rgba(232,221,213,.9)}
+.q-footer-bar{background:rgba(249,115,22,.07);border-top:1px solid rgba(249,115,22,.12);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+/* Print */
+@media print {
+  .no-print{display:none!important}
+  nav,header,#particle-canvas,#bg-layers,.orb-ambient,#cursor-glow{display:none!important}
+  body,html{background:#fff!important;color:#1a1a1a!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body::after{display:none!important}
+  #print-area{background:#fff!important;color:#1a1a1a!important}
+  /* Force all text black, all backgrounds white inside print area */
+  #print-area *{color:#1a1a1a!important;border-color:#e5e7eb!important}
+  #print-area [style*="rgba(249,115,22"]{color:#c2410c!important}
+  #print-area [style*="color:#fb923c"],[style*="color:#f97316"]{color:#c2410c!important}
+  .glass{background:#fff!important;border:1px solid #e5e7eb!important;box-shadow:none!important}
+  .accent-text{color:#c2410c!important}
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8 animate-in">
+
+  <!-- Actions bar -->
+  <div class="flex items-center gap-2 mb-6 no-print reveal">
+    <!-- Left -->
+    <a href="/quotation/{{ q.pk }}/edit/" class="btn-secondary" style="padding:.42rem .9rem;font-size:.82rem">
+      <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Edit
+    </a>
+    <a href="/dashboard/" class="btn-secondary" style="padding:.42rem .9rem;font-size:.82rem">
+      <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Dashboard
+    </a>
+    <!-- Right -->
+    <div class="ml-auto flex items-center gap-2">
+      <button onclick="window.print()" class="btn-secondary" style="padding:.42rem .9rem;font-size:.82rem">
+        <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print PDF
+      </button>
+      <a href="/quotation/{{ q.pk }}/pdf/" class="btn-primary" style="padding:.42rem .9rem;font-size:.82rem">
+        <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download PDF
+      </a>
+    </div>
+  </div>
+
+  <!-- Main quotation body -->
+  <div id="print-area">
+
+    <!-- 3D Preview + Cutting Diagram row -->
+    <div class="grid gap-4 mb-4 no-print" style="grid-template-columns:1fr 1fr">
+
+      <!-- 3D Box Preview -->
+      <div class="q-panel">
+        <div class="q-panel-head">
+          <div class="q-panel-title">
+            <div class="h-7 w-7 rounded-lg flex items-center justify-center accent-grad" style="box-shadow:0 2px 10px rgba(249,115,22,.3)">
+              <svg style="height:13px;width:13px;color:white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </div>
+            3D Box Preview
+          </div>
+          <span class="q-badge-pill badge-interactive">Interactive</span>
+        </div>
+        <div style="background:radial-gradient(ellipse at 50% 35%,rgba(249,115,22,.05) 0%,rgba(10,6,2,1) 65%);padding:1rem;min-height:240px;display:flex;align-items:center;justify-content:center;flex-direction:column">
+          <canvas id="q-box-canvas" style="max-width:100%;cursor:grab"></canvas>
+          <p class="text-center text-xs mt-2" style="color:rgba(200,180,160,.3)">Drag to rotate &middot; Scroll to zoom</p>
+        </div>
+        <div class="flex items-center justify-center gap-6 px-4 py-3" style="border-top:1px solid rgba(255,255,255,.05)">
+          <span class="dim-tag">L <span class="dim-val">{{ q.length|floatformat:1 }} mm</span></span>
+          <span class="dim-tag">W <span class="dim-val">{{ q.width|floatformat:1 }} mm</span></span>
+          <span class="dim-tag">H <span class="dim-val">{{ q.height|floatformat:1 }} mm</span></span>
+        </div>
+      </div>
+
+      <!-- Paper Cutting Diagram -->
+      <div class="q-panel">
+        <div class="q-panel-head">
+          <div class="q-panel-title">
+            <div class="h-7 w-7 rounded-lg flex items-center justify-center" style="background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.25)">
+              <svg style="height:13px;width:13px;color:#fcd34d" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+            </div>
+            Paper Cutting Diagram
+          </div>
+          {% if is_admin %}<span class="q-badge-pill badge-admin">Admin</span>{% endif %}
+        </div>
+        <div style="padding:1rem;background:rgba(0,0,0,.3);min-height:240px;display:flex;align-items:center;justify-content:center">
+          <canvas id="q-cut-canvas" style="max-width:100%;border-radius:8px"></canvas>
+        </div>
+        <!-- Legend -->
+        <div class="flex items-center gap-4 px-4 py-3" style="border-top:1px solid rgba(255,255,255,.05)">
+          <div class="flex items-center gap-1.5">
+            <div style="width:20px;height:2px;background:#f97316"></div>
+            <span style="font-size:.65rem;color:rgba(200,180,160,.5)">Cut</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div style="width:20px;height:1px;border-top:1px dashed rgba(251,191,36,.7)"></div>
+            <span style="font-size:.65rem;color:rgba(200,180,160,.5)">Fold</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <div style="width:20px;height:1px;background:rgba(200,180,160,.4)"></div>
+            <span style="font-size:.65rem;color:rgba(200,180,160,.5)">Dims</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer brand + quotation number bar -->
+    <div class="q-panel" style="margin-bottom:1rem">
+      <div class="q-footer-bar">
+        <div class="flex items-center gap-3">
+          <div class="h-9 w-9 rounded-xl flex items-center justify-center accent-grad" style="box-shadow:0 2px 12px rgba(249,115,22,.35)">
+            <svg style="height:16px;width:16px;color:white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </div>
+          <div>
+            <p style="font-weight:800;color:white;font-size:.95rem;font-family:'Space Grotesk',sans-serif">BoxCraft <span class="accent-text">Pro</span></p>
+            <p style="font-size:.65rem;color:rgba(200,180,160,.4);text-transform:uppercase;letter-spacing:.07em">Corrugated Packaging Solutions</p>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <p style="font-size:.62rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(200,180,160,.4)">Quotation</p>
+          <p style="font-size:.9rem;font-weight:700;color:#fb923c;font-family:'Space Grotesk',sans-serif">{{ q.quotation_number }}</p>
+          <p style="font-size:.7rem;color:rgba(200,180,160,.4)">{{ q.created_at|date:"d M Y" }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quotation details card -->
+    <div class="glass" style="border-radius:22px;overflow:hidden">
+      <div style="background:rgba(249,115,22,.08);border-bottom:1px solid rgba(249,115,22,.12);padding:1.5rem 2rem;position:relative">
+        <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(249,115,22,.5),transparent)"></div>
+        <div class="flex items-start justify-between gap-4 flex-wrap">
+          <div class="flex items-center gap-3">
+            <div class="rounded-xl flex items-center justify-center accent-grad" style="width:40px;height:40px;box-shadow:0 4px 16px rgba(249,115,22,.38)">
+              <svg style="height:18px;width:18px;color:white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </div>
+            <div>
+              <h2 class="font-bold text-white" style="font-family:'Space Grotesk',sans-serif;font-size:1.1rem">BoxCraft Pro</h2>
+              <p class="text-xs" style="color:rgba(200,180,160,.5)">Professional Corrugated Box Costing</p>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div style="display:inline-flex;align-items:center;background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.22);border-radius:999px;padding:.3rem .9rem;margin-bottom:.4rem">
+              <span style="font-size:.72rem;font-weight:700;color:#fb923c;font-family:'Space Grotesk',sans-serif;letter-spacing:.06em">{{ q.quotation_number }}</span>
+            </div>
+            <div style="font-size:.75rem;color:rgba(200,180,160,.45)">{{ q.created_at|date:"d F Y" }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-8">
+        <div class="grid gap-8" style="grid-template-columns:1fr 1fr">
+          <!-- Box details -->
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(234,88,12,.06));border-left:3px solid #f97316;border-radius:0 10px 10px 0;margin-bottom:14px">
+              <span style="font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#fb923c">Box Details</span>
+            </div>
+            <div class="space-y-3 mb-6">
+              <div style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:.85rem 1rem">
+                <div style="font-size:.75rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Box Name</div>
+                <div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.box_name }}</div>
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:.85rem .5rem;text-align:center">
+                  <div style="font-size:.7rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Length</div>
+                  <div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.length|floatformat:0 }} mm</div>
+                </div>
+                <div style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:.85rem .5rem;text-align:center">
+                  <div style="font-size:.7rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Width</div>
+                  <div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.width|floatformat:0 }} mm</div>
+                </div>
+                <div style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:.85rem .5rem;text-align:center">
+                  <div style="font-size:.7rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Height</div>
+                  <div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.height|floatformat:0 }} mm</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:.85rem 1rem;text-align:center">
+                  <div style="font-size:.7rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Ply</div>
+                  <div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.ply_count }}-Ply</div>
+                </div>
+                <div style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:.85rem 1rem;text-align:center">
+                  <div style="font-size:.7rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Ups</div>
+                  <div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.number_of_ups }}</div>
+                </div>
+              </div>
+            </div>
+            {% if q.customer_name %}
+            <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(234,88,12,.06));border-left:3px solid #f97316;border-radius:0 10px 10px 0;margin-bottom:14px">
+              <span style="font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#fb923c">Customer Details</span>
+            </div>
+            <div style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:.85rem 1rem" class="space-y-3">
+              {% if q.customer_name %}<div><div style="font-size:.75rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Name</div><div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.customer_name }}</div></div>{% endif %}
+              {% if q.customer_company %}<div><div style="font-size:.75rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Company</div><div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.customer_company }}</div></div>{% endif %}
+              {% if q.customer_phone %}<div><div style="font-size:.75rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Phone</div><div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.customer_phone }}</div></div>{% endif %}
+              {% if q.customer_email %}<div><div style="font-size:.75rem;color:rgba(200,180,160,.45);font-weight:600;text-transform:uppercase;letter-spacing:.07em">Email</div><div style="font-size:.875rem;color:rgba(232,221,213,.85);font-weight:500;margin-top:2px">{{ q.customer_email }}</div></div>{% endif %}
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Cost breakdown -->
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(234,88,12,.06));border-left:3px solid #f97316;border-radius:0 10px 10px 0;margin-bottom:14px">
+              <span style="font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#fb923c">Cost Breakdown</span>
+            </div>
+            <div style="background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:.85rem 1rem;margin-bottom:1rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="font-size:.82rem;color:rgba(200,180,160,.58)">Sheet Size</span><span style="font-size:.82rem;font-weight:600;color:rgba(232,221,213,.85);font-family:'Space Grotesk',sans-serif">{{ sheet_size }} mm</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="font-size:.82rem;color:rgba(200,180,160,.58)">Sheet Weight</span><span style="font-size:.82rem;font-weight:600;color:rgba(232,221,213,.85);font-family:'Space Grotesk',sans-serif">{{ sheet_weight_gm|floatformat:1 }} gm</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="font-size:.82rem;color:rgba(200,180,160,.58)">Quantity</span><span style="font-size:.82rem;font-weight:600;color:rgba(232,221,213,.85);font-family:'Space Grotesk',sans-serif">{{ qty }} pcs</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="font-size:.82rem;color:rgba(200,180,160,.58)">Net Paper Cost</span><span style="font-size:.82rem;font-weight:600;color:rgba(232,221,213,.85);font-family:'Space Grotesk',sans-serif">₹{{ net_paper_cost|floatformat:2 }}</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="font-size:.82rem;color:rgba(200,180,160,.58)">Conversion Cost</span><span style="font-size:.82rem;font-weight:600;color:rgba(232,221,213,.85);font-family:'Space Grotesk',sans-serif">₹{{ conversion_cost|floatformat:2 }}</span></div>
+              {% if overhead_charges %}<div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="font-size:.82rem;color:rgba(200,180,160,.58)">Overhead</span><span style="font-size:.82rem;font-weight:600;color:rgba(232,221,213,.85);font-family:'Space Grotesk',sans-serif">₹{{ overhead_charges|floatformat:2 }}</span></div>{% endif %}
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="font-size:.82rem;color:rgba(200,180,160,.58)">Profit ({{ profit_percent|floatformat:1 }}%)</span><span style="font-size:.82rem;font-weight:600;color:rgba(232,221,213,.85);font-family:'Space Grotesk',sans-serif">₹{{ profit_amount|floatformat:2 }}</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:.55rem 0"><span style="font-size:.82rem;color:rgba(200,180,160,.58)">Tax ({{ tax_percent|floatformat:1 }}%)</span><span style="font-size:.82rem;font-weight:600;color:rgba(232,221,213,.85);font-family:'Space Grotesk',sans-serif">₹{{ tax_amount|floatformat:2 }}</span></div>
+            </div>
+            <div style="background:linear-gradient(135deg,rgba(249,115,22,.12),rgba(234,88,12,.07));border:1px solid rgba(249,115,22,.2);border-radius:14px;padding:1rem 1.25rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+                <span style="font-size:.85rem;color:rgba(200,180,160,.58)">Cost per Piece</span>
+                <span style="font-size:1.5rem;font-weight:800;color:#fb923c;font-family:'Space Grotesk',sans-serif">₹{{ single_price|floatformat:2 }}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-size:.85rem;color:rgba(200,180,160,.58)">Total ({{ qty }} pcs)</span>
+                <span style="font-size:1.1rem;font-weight:700;color:rgba(232,221,213,.9);font-family:'Space Grotesk',sans-serif">₹{{ total_price|floatformat:2 }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Update customer form -->
+        <div class="mt-8 pt-6 no-print" style="border-top:1px solid rgba(255,255,255,.06)">
+          <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(234,88,12,.06));border-left:3px solid #f97316;border-radius:0 10px 10px 0;margin-bottom:14px">
+            <span style="font-size:.68rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#fb923c">Update Customer Details</span>
+          </div>
+          <form method="post" action="/quotation/{{ q.pk }}/update-customer/" class="grid gap-3 sm:grid-cols-2">
+            {% csrf_token %}
+            <div><label class="section-label block mb-2">Customer Name</label><input type="text" name="customer_name" value="{{ q.customer_name }}" class="form-input" placeholder="Customer name" /></div>
+            <div><label class="section-label block mb-2">Company</label><input type="text" name="customer_company" value="{{ q.customer_company }}" class="form-input" placeholder="Company name" /></div>
+            <div class="sm:col-span-2"><label class="section-label block mb-2">Address</label><textarea name="customer_address" class="form-input" rows="2" placeholder="Address">{{ q.customer_address }}</textarea></div>
+            <div><label class="section-label block mb-2">Phone</label><input type="text" name="customer_phone" value="{{ q.customer_phone }}" class="form-input" placeholder="Phone number" /></div>
+            <div><label class="section-label block mb-2">Email</label><input type="email" name="customer_email" value="{{ q.customer_email }}" class="form-input" placeholder="customer@email.com" /></div>
+            <div class="sm:col-span-2 flex gap-3">
+              <button type="submit" class="btn-primary"><svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Update Customer</button>
+              <form method="post" action="/quotation/{{ q.pk }}/delete/" onsubmit="return confirm('Delete this quotation?')" style="display:inline">
+                {% csrf_token %}
+                <button type="submit" class="btn-danger">Delete Quotation</button>
+              </form>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var L={{ q.length|floatformat:0 }}, W={{ q.width|floatformat:0 }}, H={{ q.height|floatformat:0 }};
+  var rotAngle=30, isDragging=false, lastMouseX=0, zoomScale=1;
+
+  function draw3D(){
+    var canvas=document.getElementById('q-box-canvas');
+    if(!canvas)return;
+    var container=canvas.parentElement;
+    var size=Math.min(container.clientWidth||420,520);
+    var cH=Math.round(size*0.72);
+    canvas.width=size; canvas.height=cH;
+    var ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,size,cH);
+
+    var maxDim=Math.max(L,W,H);
+    var sc=(size*0.26*zoomScale)/maxDim;
+    var lx=L*sc, lz=W*sc, ly=H*sc;
+    var ax=Math.cos(Math.PI/6), ay=Math.sin(Math.PI/6);
+    var rot=rotAngle*(Math.PI/180);
+    var cosR=Math.cos(rot), sinR=Math.sin(rot);
+    var cx=size/2, cy=cH*0.58;
+
+    function proj(x,y,z){
+      var rx=x*cosR-z*sinR, rz=x*sinR+z*cosR;
+      return{x:cx+(rx-rz)*ax, y:cy-y-(rx+rz)*ay};
+    }
+
+    var p={
+      A:proj(0,0,0), B:proj(lx,0,0), C:proj(lx,0,lz), D:proj(0,0,lz),
+      E:proj(0,ly,0), F:proj(lx,ly,0), G:proj(lx,ly,lz), H2:proj(0,ly,lz)
+    };
+
+    /* shadow */
+    ctx.save();
+    var sg=ctx.createRadialGradient(cx,cy+4,0,cx,cy+4,lx*ax*1.4+lz*ax*1.4);
+    sg.addColorStop(0,'rgba(0,0,0,.45)'); sg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.globalAlpha=.55;
+    ctx.beginPath(); ctx.ellipse(cx,cy+6,(lx*ax+lz*ax)*.9,(lx*ay+lz*ay)*.55,0,0,Math.PI*2);
+    ctx.fillStyle=sg; ctx.fill(); ctx.restore();
+
+    function face(pts,fill,stroke,lw){
+      ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+      pts.slice(1).forEach(function(pt){ctx.lineTo(pt.x,pt.y)});
+      ctx.closePath();
+      ctx.fillStyle=fill; ctx.fill();
+      ctx.strokeStyle=stroke||'rgba(249,115,22,.5)';
+      ctx.lineWidth=lw||1.2; ctx.stroke();
+    }
+
+    face([p.A,p.B,p.C,p.D],'rgba(80,35,5,.35)','rgba(249,115,22,.18)',0.8);
+    face([p.A,p.B,p.F,p.E],'rgba(249,115,22,.22)','rgba(249,115,22,.55)',1.2);
+    face([p.D,p.C,p.G,p.H2],'rgba(234,88,12,.38)','rgba(249,115,22,.65)',1.2);
+    face([p.B,p.C,p.G,p.F],'rgba(249,115,22,.30)','rgba(249,115,22,.72)',1.4);
+    face([p.E,p.F,p.G,p.H2],'rgba(251,146,60,.55)','rgba(249,115,22,.90)',1.6);
+
+    function glowEdge(a,b,alpha){
+      var g=ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+      var c='rgba(249,115,22,';
+      g.addColorStop(0,c+'0)'); g.addColorStop(.45,c+(alpha||.7)+')'); g.addColorStop(1,c+'0)');
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=g; ctx.lineWidth=2; ctx.stroke();
+    }
+    glowEdge(p.E,p.F,.8); glowEdge(p.F,p.G,.8); glowEdge(p.G,p.H2,.8); glowEdge(p.H2,p.E,.8);
+    glowEdge(p.B,p.F,.6); glowEdge(p.C,p.G,.6); glowEdge(p.D,p.H2,.5);
+
+    /* highlight top */
+    var hi=ctx.createLinearGradient(p.E.x,p.E.y,p.G.x,p.G.y);
+    hi.addColorStop(0,'rgba(255,200,120,.18)'); hi.addColorStop(1,'rgba(255,200,120,0)');
+    ctx.beginPath(); ctx.moveTo(p.E.x,p.E.y); ctx.lineTo(p.F.x,p.F.y); ctx.lineTo(p.G.x,p.G.y); ctx.lineTo(p.H2.x,p.H2.y);
+    ctx.closePath(); ctx.fillStyle=hi; ctx.fill();
+
+    /* dimension labels on box */
+    ctx.font='bold 11px Inter,sans-serif'; ctx.textAlign='center';
+    function label(a,b,text,offX,offY){
+      var mx=(a.x+b.x)/2+offX, my=(a.y+b.y)/2+offY;
+      ctx.fillStyle='rgba(0,0,0,.55)';
+      var tw=ctx.measureText(text).width;
+      ctx.fillRect(mx-tw/2-4,my-9,tw+8,16);
+      ctx.fillStyle='rgba(249,115,22,.95)'; ctx.fillText(text,mx,my+2);
+    }
+    label(p.A,p.B,L+' mm',0,18);
+    label(p.B,p.F,H+' mm',24,0);
+    label(p.C,p.G,W+' mm',20,8);
+  }
+
+  function drawCutDiagram(){
+    var flap=H/2+20;
+    var plyThick=4;
+    var sL=Math.round(2*(L+W)+40+plyThick*2);
+    var sW=Math.round(H+flap*2+plyThick);
+    var canvas=document.getElementById('q-cut-canvas');
+    if(!canvas)return;
+    var parentW=canvas.parentElement.clientWidth-32||400;
+    var sc=Math.min(parentW/sL, 0.6);
+    sc=Math.max(sc,0.15);
+    var cW=Math.round(sL*sc+60), cH=Math.round(sW*sc+60);
+    canvas.width=cW; canvas.height=cH;
+    var ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,cW,cH);
+    var ox=30, oy=30;
+    var sw=sL*sc, sh=sW*sc;
+
+    ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(0,0,cW,cH);
+    ctx.fillStyle='rgba(249,115,22,.07)'; ctx.fillRect(ox,oy,sw,sh);
+
+    var fh=flap*sc;
+    ctx.fillStyle='rgba(249,115,22,.04)';
+    ctx.fillRect(ox,oy,sw,fh);
+    ctx.fillRect(ox,oy+sh-fh,sw,fh);
+
+    /* cut outline */
+    ctx.strokeStyle='rgba(249,115,22,.65)'; ctx.lineWidth=1.5; ctx.setLineDash([5,3]);
+    ctx.strokeRect(ox,oy,sw,sh); ctx.setLineDash([]);
+
+    /* vertical score lines */
+    ctx.strokeStyle='rgba(249,115,22,.4)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+    var cumX=ox;
+    [L,W,L,W].slice(0,-1).forEach(function(v){
+      cumX+=v*sc;
+      ctx.beginPath(); ctx.moveTo(cumX,oy); ctx.lineTo(cumX,oy+sh); ctx.stroke();
+    });
+
+    /* flap fold lines */
+    ctx.strokeStyle='rgba(251,191,36,.6)';
+    ctx.beginPath(); ctx.moveTo(ox,oy+fh); ctx.lineTo(ox+sw,oy+fh); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox,oy+sh-fh); ctx.lineTo(ox+sw,oy+sh-fh); ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* panel names + size labels */
+    var panelNames=['Left','Front','Right','Back'];
+    var panelWidths=[L,W,L,W];
+    ctx.font='bold 9px Inter,sans-serif'; ctx.textAlign='center';
+    var px=ox;
+    panelWidths.forEach(function(v,i){
+      /* flap top dim */
+      ctx.fillStyle='rgba(249,115,22,.55)'; ctx.font='8px Inter,sans-serif';
+      ctx.fillText(Math.round(fh/sc)+' mm', px+v*sc/2, oy+fh/2+4);
+      /* panel name */
+      ctx.fillStyle='rgba(232,221,213,.7)'; ctx.font='bold 9px Inter,sans-serif';
+      ctx.fillText(panelNames[i], px+v*sc/2, oy+sh/2-5);
+      /* panel width */
+      ctx.fillStyle='rgba(249,115,22,.6)'; ctx.font='8px Inter,sans-serif';
+      ctx.fillText(v+' mm', px+v*sc/2, oy+sh/2+8);
+      /* flap bottom dim */
+      ctx.fillStyle='rgba(249,115,22,.55)';
+      ctx.fillText(Math.round(fh/sc)+' mm', px+v*sc/2, oy+sh-fh/2+4);
+      px+=v*sc;
+    });
+
+    /* overall dims */
+    ctx.fillStyle='rgba(249,115,22,.8)'; ctx.font='bold 10px Inter,sans-serif';
+    /* Cutting width label */
+    ctx.fillText('Cutting: '+sL+' mm', ox+sw/2, oy-10);
+    /* Decal height label */
+    ctx.save(); ctx.translate(ox-12,oy+sh/2); ctx.rotate(-Math.PI/2);
+    ctx.fillText('Decal: '+sW+' mm',0,0); ctx.restore();
+
+    /* sheet size footer */
+    ctx.fillStyle='rgba(200,180,160,.35)'; ctx.font='8px Inter,sans-serif'; ctx.textAlign='center';
+    var areaM2=(sL*sW/1000000).toFixed(4);
+    ctx.fillText('Sheet: '+sL+' × '+sW+' mm | Area: '+areaM2+' m²', ox+sw/2, oy+sh+16);
+  }
+
+  var bc=document.getElementById('q-box-canvas');
+  if(bc){
+    bc.addEventListener('mousedown',function(e){isDragging=true;lastMouseX=e.clientX;bc.style.cursor='grabbing';});
+    document.addEventListener('mousemove',function(e){
+      if(!isDragging)return;
+      rotAngle+=(e.clientX-lastMouseX)*0.5;
+      lastMouseX=e.clientX; draw3D();
+    });
+    document.addEventListener('mouseup',function(){isDragging=false;bc.style.cursor='grab';});
+    bc.addEventListener('wheel',function(e){
+      e.preventDefault();
+      zoomScale=Math.max(0.4,Math.min(3,zoomScale-e.deltaY*0.001));
+      draw3D();
+    },{passive:false});
+    bc.addEventListener('touchstart',function(e){lastMouseX=e.touches[0].clientX;},{passive:true});
+    bc.addEventListener('touchmove',function(e){
+      rotAngle+=(e.touches[0].clientX-lastMouseX)*0.5;
+      lastMouseX=e.touches[0].clientX; draw3D(); e.preventDefault();
+    },{passive:false});
+  }
+
+  function init(){draw3D();drawCutDiagram();}
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+  window.addEventListener('resize',function(){draw3D();drawCutDiagram();});
+
+  /* ── Print colour fix ────────────────────────────────────────────
+     CSS @media print cannot override inline style="" attributes.
+     We walk every element inside #print-area on beforeprint,
+     replace dark/transparent rgba colours with print-safe values,
+     then restore the originals on afterprint.
+  ──────────────────────────────────────────────────────────────── */
+  function isNearWhite(r,g,b){return r>180&&g>180&&b>180;}
+  function isNearTransparent(a){return a<0.6;}
+  function parsedRgba(s){
+    var m=s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    return m?{r:+m[1],g:+m[2],b:+m[3],a:m[4]!=null?+m[4]:1}:null;
+  }
+  function printSafeColor(c){
+    if(!c||c==='transparent'||c==='inherit')return null;
+    var p=parsedRgba(c);
+    if(!p)return null;
+    /* near-white or very transparent → use dark label colour */
+    if(isNearWhite(p.r,p.g,p.b)||isNearTransparent(p.a)){
+      /* orange family → keep as dark orange */
+      if(p.r>180&&p.g<150)return '#c2410c';
+      return '#374151';
+    }
+    /* fully opaque reasonable colour → keep as-is but force full opacity */
+    return null;
+  }
+  function fixBorder(v){
+    if(!v)return null;
+    return v.replace(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/g,function(_,r,g,b,a){
+      if(+a<0.25)return '#e5e7eb';
+      if(+r>180&&+g<150)return '#fed7aa';
+      return '#d1d5db';
+    });
+  }
+  function fixBackground(v){
+    if(!v)return null;
+    if(v==='transparent')return null;
+    /* radial/linear gradients with very dark or near-transparent stops → white */
+    if(/(linear|radial)-gradient/i.test(v)){
+      if(/rgba\(0,0,0/i.test(v)||/rgba\(10,6,2/i.test(v))return '#f9fafb';
+      if(/rgba\(249,115,22/i.test(v)||/rgba\(234,88,12/i.test(v))return '#fff7f0';
+      return '#ffffff';
+    }
+    var p=parsedRgba(v);
+    if(!p)return null;
+    if(p.a<0.15)return 'transparent';
+    if(p.r>180&&p.g<150&&p.b<100)return '#fff7f0'; /* orange */
+    if(p.r<30&&p.g<30&&p.b<30)return '#f9fafb';    /* near-black */
+    if(isNearWhite(p.r,p.g,p.b)&&p.a<0.15)return 'transparent';
+    return null;
+  }
+
+  function applyPrintFix(){
+    var area=document.getElementById('print-area');
+    if(!area)return;
+    var els=area.querySelectorAll('*');
+    els.forEach(function(el){
+      el._ps=el.getAttribute('style')||'';
+      var s=el.style;
+      /* color */
+      var fc=printSafeColor(s.color);
+      if(fc)s.color=fc;
+      /* background */
+      var fb=fixBackground(s.background)||fixBackground(s.backgroundColor);
+      if(fb!==null){s.background=fb;s.backgroundColor='';}
+      /* borders */
+      var bb=fixBorder(s.border);      if(bb)s.border=bb;
+      var bbt=fixBorder(s.borderTop);  if(bbt)s.borderTop=bbt;
+      var bbb=fixBorder(s.borderBottom);if(bbb)s.borderBottom=bbb;
+      var bbl=fixBorder(s.borderLeft); if(bbl)s.borderLeft=bbl;
+      var bbr=fixBorder(s.borderRight);if(bbr)s.borderRight=bbr;
+      /* backdrop filter */
+      if(s.backdropFilter)s.backdropFilter='none';
+      if(s.webkitBackdropFilter)s.webkitBackdropFilter='none';
+    });
+    /* Also patch the outer glass wrapper */
+    var glass=document.querySelector('#print-area.glass')||document.querySelector('.glass');
+    if(glass){glass.style.background='#fff';glass.style.border='1px solid #e5e7eb';glass.style.boxShadow='none';}
+  }
+
+  function restorePrintFix(){
+    var area=document.getElementById('print-area');
+    if(!area)return;
+    area.querySelectorAll('*').forEach(function(el){
+      if(el._ps!==undefined){
+        if(el._ps){el.setAttribute('style',el._ps);}
+        else{el.removeAttribute('style');}
+        delete el._ps;
+      }
+    });
+  }
+
+  window.addEventListener('beforeprint',applyPrintFix);
+  window.addEventListener('afterprint', restorePrintFix);
+  /* Also handle Chrome's window.print() which doesn't always fire beforeprint */
+  var _origPrint=window.print.bind(window);
+  window.print=function(){applyPrintFix();setTimeout(function(){_origPrint();setTimeout(restorePrintFix,1000);},60);};
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+Hi {{ user.first_name|default:user.username }},
+
+Great news! Your BoxCraft Pro account has been approved by the admin.
+
+You can now sign in and start creating quotations:
+{{ login_url }}
+
+If you have any questions, feel free to reach out to us.
+
+——
+BoxCraft Pro Team
+{{ domain }}

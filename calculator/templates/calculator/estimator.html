@@ -1,0 +1,577 @@
+{% extends "calculator/base.html" %}
+{% load calc_filters %}
+{% block title %}Cost Estimator — BoxCraft Pro{% endblock %}
+{% block extra_head %}
+<style>
+/* ── Step indicator ── */
+.step-connector{height:2px;width:44px;margin:0 6px;margin-bottom:18px;border-radius:999px;transition:background .4s ease}
+.step-dot{
+  width:36px;height:36px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:800;
+  transition:all .3s cubic-bezier(.22,1,.36,1);
+  position:relative;
+}
+.step-dot.done{background:rgba(249,115,22,.14);border:2px solid #f97316;color:#fb923c}
+.step-dot.done::after{
+  content:'';position:absolute;inset:-4px;border-radius:14px;
+  border:1px solid rgba(249,115,22,.2);
+}
+.step-dot.active{
+  background:linear-gradient(135deg,#f97316,#ea580c);color:white;
+  box-shadow:0 4px 18px rgba(249,115,22,.45);
+}
+.step-dot.active::before{
+  content:'';position:absolute;inset:-5px;border-radius:16px;
+  border:2px solid rgba(249,115,22,.3);animation:step-ring 1.8s ease-in-out infinite;
+}
+@keyframes step-ring{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+.step-dot.pending{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);color:rgba(200,180,160,.38)}
+
+/* ── Estimator card ── */
+.est-card{
+  border-radius:22px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.09);
+  background:rgba(255,255,255,.04);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  position:relative;
+}
+.est-card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),rgba(249,115,22,.1),transparent);
+  pointer-events:none;
+}
+.card-head{
+  padding:.9rem 1.5rem;
+  background:rgba(0,0,0,.28);
+  border-bottom:1px solid rgba(255,255,255,.07);
+  display:flex;align-items:center;gap:10px;
+}
+.card-head-icon{
+  width:28px;height:28px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#f97316,#ea580c);
+  box-shadow:0 3px 10px rgba(249,115,22,.3);
+  flex-shrink:0;
+}
+
+/* ── Auto-calc panel ── */
+.auto-panel{
+  border-radius:16px;padding:1.25rem 1.4rem;
+  background:rgba(249,115,22,.065);
+  border:1px solid rgba(249,115,22,.18);
+  position:relative;overflow:hidden;
+}
+.auto-panel::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(249,115,22,.4),transparent);
+  pointer-events:none;
+}
+.auto-cell{
+  border-radius:12px;padding:.9rem;text-align:center;
+  background:rgba(0,0,0,.3);
+  border:1px solid rgba(255,255,255,.07);
+  transition:border-color .2s,background .2s;
+}
+.auto-cell:hover{border-color:rgba(249,115,22,.2);background:rgba(249,115,22,.05)}
+
+/* ── Layer card ── */
+.layer-card{
+  border-radius:14px;padding:1rem;
+  background:rgba(0,0,0,.26);
+  border:1px solid rgba(255,255,255,.07);
+  transition:border-color .2s;
+  position:relative;overflow:hidden;
+}
+.layer-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,#f97316,#ea580c);
+  opacity:0;transition:opacity .2s;
+}
+.layer-card:hover{border-color:rgba(255,255,255,.12)}
+.layer-card:hover::before{opacity:1}
+.layer-card.is-flute::before{background:linear-gradient(180deg,#fbbf24,#f59e0b);opacity:.6}
+
+/* ── Cost summary cells ── */
+.cost-cell{
+  border-radius:14px;padding:1rem;text-align:center;
+  background:rgba(249,115,22,.07);
+  border:1px solid rgba(249,115,22,.15);
+  transition:transform .2s,box-shadow .2s;
+}
+.cost-cell:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(249,115,22,.15)}
+
+/* ── Review detail cards ── */
+.review-card{
+  border-radius:14px;padding:1rem 1.25rem;
+  background:rgba(0,0,0,.28);
+  border:1px solid rgba(255,255,255,.07);
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10 animate-in">
+
+  <div class="mb-8 text-center reveal">
+    <div class="flex items-center justify-center gap-3 mb-2">
+      <div class="h-9 w-9 rounded-xl flex items-center justify-center accent-grad" style="box-shadow:0 4px 16px rgba(249,115,22,.38)">
+        <svg style="height:17px;width:17px;color:white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <h1 class="text-2xl font-bold text-white" style="letter-spacing:-.03em;font-family:'Space Grotesk',sans-serif">Cost Estimator</h1>
+    </div>
+    <p class="text-sm" style="color:rgba(200,180,160,.5)">Multi-step corrugated box costing wizard</p>
+  </div>
+
+  {% if messages %}
+  <div class="mb-5 space-y-2 reveal">
+    {% for message in messages %}
+    <div class="rounded-xl px-4 py-3 text-sm flex items-center gap-3 {% if message.tags == 'error' %}text-red-300{% else %}text-green-300{% endif %}" style="background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08)">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- ── Step indicator ── -->
+  <div class="flex items-center justify-center mb-10 reveal">
+    {% for label in "Box Dimensions,Paper Specs,Cost Calculation,Review & Save"|split:"," %}
+    {% with forloop.counter as n %}
+    <div class="flex items-center">
+      <div class="flex flex-col items-center">
+        <div class="step-dot {% if step == n %}active{% elif step > n %}done{% else %}pending{% endif %}">
+          {% if step > n %}
+          <svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          {% else %}{{ n }}{% endif %}
+        </div>
+        <span class="hidden sm:block mt-2 text-xs font-semibold" style="white-space:nowrap;font-size:.68rem;{% if step == n %}color:#fb923c{% elif step > n %}color:rgba(249,115,22,.5){% else %}color:rgba(200,180,160,.3){% endif %}">
+          {% if n == 1 %}Box Dims{% elif n == 2 %}Paper Specs{% elif n == 3 %}Cost Calc{% else %}Review{% endif %}
+        </span>
+      </div>
+      {% if n < 4 %}
+      <div class="step-connector {% if step > n %}accent-grad{% endif %}" style="{% if step <= n %}background:rgba(255,255,255,.08){% endif %}"></div>
+      {% endif %}
+    </div>
+    {% endwith %}
+    {% endfor %}
+  </div>
+
+  <form method="post" action="/estimator/calculate/">
+    {% csrf_token %}
+    <input type="hidden" name="step" value="{{ step }}" />
+
+    <!-- ──────────────── STEP 1: Box Dimensions ──────────────── -->
+    {% if step == 1 %}
+    <div class="est-card reveal">
+      <div class="card-head">
+        <div class="card-head-icon">
+          <svg style="width:13px;height:13px;color:white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-white" style="font-size:.95rem">Box Dimensions &amp; Specifications</h2>
+          <p class="text-xs mt-0.5" style="color:rgba(200,180,160,.45)">Enter the inner dimensions and configuration</p>
+        </div>
+      </div>
+      <div class="p-6 space-y-6">
+        <div>
+          <label class="section-label block mb-2">Box Name / Reference</label>
+          <input type="text" name="boxName" value="{{ dims.boxName }}" class="form-input" placeholder="e.g. Export Box A" required />
+        </div>
+
+        <div>
+          <p class="section-label mb-3">Inner Dimensions <span style="font-size:.7rem;font-weight:400;color:rgba(200,180,160,.38)">(mm)</span></p>
+          <div class="grid grid-cols-3 gap-4">
+            {% for field, label in dims_fields %}
+            <div>
+              <label class="section-label block mb-2">{{ label }}</label>
+              <div class="relative">
+                <input type="number" name="{{ field }}" id="dim_{{ field }}" value="{{ dims|get_item:field }}" class="form-input pr-12" min="10" max="2000" oninput="updateSheet()" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold" style="color:rgba(200,180,160,.35)">mm</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="section-label block mb-2">Number of Ply</label>
+            <select name="plyCount" class="form-input">
+              {% for p in ply_options %}
+              <option value="{{ p }}" {% if dims.plyCount == p %}selected{% endif %}>{{ p }} Ply</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="section-label block mb-2">Number of Ups</label>
+            <input type="number" name="numberOfUps" id="dim_numberOfUps" value="{{ dims.numberOfUps }}" min="1" class="form-input" oninput="updateSheet()" />
+          </div>
+          <div>
+            <label class="section-label block mb-2">Quantity (pcs)</label>
+            <input type="number" name="quantity" value="{{ dims.quantity|default:1 }}" min="1" class="form-input" placeholder="e.g. 1000" />
+          </div>
+        </div>
+
+        <!-- Auto-calculated sheet panel -->
+        <div class="auto-panel">
+          <p class="section-label mb-4" style="color:#fb923c">
+            <svg style="width:11px;height:11px;display:inline;margin-right:5px;vertical-align:-1px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Auto-Calculated Sheet Details
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="auto-cell">
+              <p class="text-xs mb-1.5" style="color:rgba(200,180,160,.48)">Cutting Length</p>
+              <p class="font-bold text-white"><span id="sh_cuttingInch">{{ sheet.cuttingLengthInch }}</span>"</p>
+              <p class="text-xs mt-1" style="color:rgba(200,180,160,.35)"><span id="sh_cuttingMm">{{ sheet.cuttingLengthMm }}</span> mm</p>
+            </div>
+            <div class="auto-cell">
+              <p class="text-xs mb-1.5" style="color:rgba(200,180,160,.48)">Decal Size</p>
+              <p class="font-bold text-white"><span id="sh_decalInch">{{ sheet.decalSizeInch }}</span>"</p>
+              <p class="text-xs mt-1" style="color:rgba(200,180,160,.35)"><span id="sh_decalMm">{{ sheet.decalSizeMm }}</span> mm</p>
+            </div>
+            <div class="auto-cell">
+              <p class="text-xs mb-1.5" style="color:rgba(200,180,160,.48)">Sheet Area</p>
+              <p class="font-bold text-white"><span id="sh_area">{{ sheet.areaSqM|floatformat:4 }}</span> m²</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+    function updateSheet(){
+      var L=parseFloat(document.getElementById('dim_length')?.value)||0;
+      var W=parseFloat(document.getElementById('dim_width')?.value)||0;
+      var H=parseFloat(document.getElementById('dim_height')?.value)||0;
+      var U=parseFloat(document.getElementById('dim_numberOfUps')?.value)||1;
+      var cMm=2*(L+W)+50, dMm=(W+H)*U+20;
+      document.getElementById('sh_cuttingInch').textContent=(cMm/25.4).toFixed(2);
+      document.getElementById('sh_cuttingMm').textContent=Math.round(cMm);
+      document.getElementById('sh_decalInch').textContent=(dMm/25.4).toFixed(2);
+      document.getElementById('sh_decalMm').textContent=Math.round(dMm);
+      document.getElementById('sh_area').textContent=((cMm/1000)*(dMm/1000)).toFixed(4);
+    }
+    </script>
+    {% endif %}
+
+    <!-- ──────────────── STEP 2: Paper Specs ──────────────── -->
+    {% if step == 2 %}
+    <div class="est-card reveal">
+      <div class="card-head">
+        <div class="card-head-icon" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);box-shadow:0 3px 10px rgba(251,191,36,.3)">
+          <svg style="width:13px;height:13px;color:white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-white" style="font-size:.95rem">Paper Specification — {{ dims.plyCount }} Ply</h2>
+          <p class="text-sm mt-0.5" style="color:rgba(200,180,160,.45)">{{ dims.boxName }} — {{ dims.length }} × {{ dims.width }} × {{ dims.height }} mm</p>
+        </div>
+      </div>
+      <div class="p-6 space-y-3">
+        {% for layer in layers %}
+        <div class="layer-card {% if layer.isFlute %}is-flute{% endif %}">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-2 h-2 rounded-full flex-shrink-0" style="background:{% if layer.isFlute %}#fcd34d{% else %}#fb923c{% endif %}"></div>
+            <p class="text-sm font-bold text-white">{{ layer.name }}</p>
+            {% if layer.isFlute %}<span class="badge-amber">Flute</span>{% else %}<span class="badge-orange">Liner</span>{% endif %}
+          </div>
+          <div class="grid gap-3 {% if layer.isFlute %}grid-cols-2 sm:grid-cols-4{% else %}grid-cols-2 sm:grid-cols-3{% endif %}">
+            <div>
+              <label class="section-label block mb-1.5">BF Grade</label>
+              <input type="number" name="bf_{{ forloop.counter0 }}" id="bf_{{ forloop.counter0 }}" value="{{ layer.bf }}" step="0.5" min="0" class="form-input" oninput="lookupRate({{ forloop.counter0 }})" />
+            </div>
+            <div>
+              <label class="section-label block mb-1.5">GSM</label>
+              <input type="number" name="gsm_{{ forloop.counter0 }}" id="gsm_{{ forloop.counter0 }}" value="{{ layer.gsm }}" min="0" class="form-input" oninput="lookupRate({{ forloop.counter0 }})" />
+            </div>
+            <div>
+              <label class="section-label block mb-1.5">
+                Rate / kg (₹)
+                <span id="rate_hint_{{ forloop.counter0 }}" class="ml-1 text-xs font-normal hidden" style="color:#86efac">✓ auto-filled</span>
+              </label>
+              <input type="number" name="ratePerKg_{{ forloop.counter0 }}" id="ratePerKg_{{ forloop.counter0 }}" value="{{ layer.ratePerKg }}" step="0.5" min="0" class="form-input" />
+            </div>
+            {% if layer.isFlute %}
+            <div>
+              <label class="section-label block mb-1.5">FF (Flute Factor)</label>
+              <input type="number" name="ff_{{ forloop.counter0 }}" value="{{ layer.ff }}" step="0.1" min="0" class="form-input" />
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <script>
+    var lookupTimers = {};
+    function lookupRate(idx) {
+      clearTimeout(lookupTimers[idx]);
+      lookupTimers[idx] = setTimeout(function() {
+        var bf = parseFloat(document.getElementById('bf_' + idx)?.value);
+        var gsm = parseFloat(document.getElementById('gsm_' + idx)?.value);
+        var rateInput = document.getElementById('ratePerKg_' + idx);
+        var hint = document.getElementById('rate_hint_' + idx);
+        if (!bf || !gsm || !rateInput) return;
+        fetch('/api/paper-rate/?bf=' + bf + '&gsm=' + gsm)
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            if (data.found && data.rate !== null) {
+              rateInput.value = data.rate;
+              if (hint) hint.classList.remove('hidden');
+            } else {
+              if (hint) hint.classList.add('hidden');
+            }
+          })
+          .catch(function() {});
+      }, 600);
+    }
+    </script>
+    {% endif %}
+
+    <!-- ──────────────── STEP 3: Cost Calculation ──────────────── -->
+    {% if step == 3 %}
+    <div class="est-card reveal">
+      <div class="card-head">
+        <div class="card-head-icon" style="background:linear-gradient(135deg,#34d399,#10b981);box-shadow:0 3px 10px rgba(52,211,153,.3)">
+          <svg style="width:13px;height:13px;color:white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-white" style="font-size:.95rem">Cost Calculation</h2>
+          <p class="text-xs mt-0.5" style="color:rgba(200,180,160,.45)">Configure margins, overhead, and see the final price</p>
+        </div>
+      </div>
+      <div class="p-6 space-y-6">
+        <!-- Summary stats -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {% for label, val in cost_summary %}
+          <div class="cost-cell">
+            <p class="text-xs mb-1.5" style="color:rgba(200,180,160,.52)">{{ label }}</p>
+            <p class="text-lg font-extrabold accent-text">{{ val }}</p>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Editable cost inputs -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {% for field, label, val, unit in cost_fields %}
+          <div>
+            <label class="section-label block mb-2">{{ label }}</label>
+            <div class="relative">
+              <input type="number" name="{{ field }}" value="{{ val }}" step="0.5" min="0" class="form-input {% if unit %}pr-8{% endif %}" />
+              {% if unit %}<span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:rgba(200,180,160,.38)">{{ unit }}</span>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Cost breakdown table -->
+        <div class="rounded-xl overflow-hidden" style="border:1px solid rgba(255,255,255,.08)">
+          <table style="width:100%;border-collapse:collapse">
+            <thead style="background:rgba(0,0,0,.38);border-bottom:1px solid rgba(255,255,255,.07)">
+              <tr>
+                <th style="text-align:left;padding:.65rem 1rem;font-size:.7rem;font-weight:700;color:rgba(200,180,160,.48);text-transform:uppercase;letter-spacing:.06em">Cost Component</th>
+                <th style="text-align:right;padding:.65rem 1rem;font-size:.7rem;font-weight:700;color:rgba(200,180,160,.48);text-transform:uppercase;letter-spacing:.06em">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in cost_rows %}
+              <tr style="border-bottom:1px solid rgba(255,255,255,.04);{% if row.bold %}background:rgba(255,255,255,.04){% endif %}">
+                <td style="padding:.7rem 1rem;font-size:.875rem;{% if row.bold %}font-weight:600;color:white{% else %}color:rgba(200,180,160,.62){% endif %}">{{ row.label }}</td>
+                <td style="padding:.7rem 1rem;text-align:right;font-size:.875rem;{% if row.bold %}font-weight:600;color:white{% else %}color:rgba(200,180,160,.62){% endif %}">{{ row.val }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr style="background:linear-gradient(135deg,#f97316,#ea580c)">
+                <td style="padding:.9rem 1rem;font-weight:700;color:white;font-size:.9rem">Box Price with Tax</td>
+                <td style="padding:.9rem 1rem;text-align:right;font-weight:900;font-size:1.05rem;color:white">₹{{ costs.boxPriceWithTax|floatformat:2 }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ──────────────── STEP 4: Review & Save ──────────────── -->
+    {% if step == 4 %}
+    <div class="est-card reveal">
+      <div class="card-head">
+        <div class="card-head-icon" style="background:linear-gradient(135deg,#818cf8,#6366f1);box-shadow:0 3px 10px rgba(129,140,248,.3)">
+          <svg style="width:13px;height:13px;color:white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-white" style="font-size:.95rem">Review &amp; Save</h2>
+          <p class="text-xs mt-0.5" style="color:rgba(200,180,160,.45)">Confirm details and generate the quotation</p>
+        </div>
+      </div>
+      <div class="p-6 space-y-6">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="review-card">
+            <p class="section-label mb-4">Box Details</p>
+            <div class="space-y-2.5 text-sm">
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Name</span><span class="font-semibold text-white">{{ dims.boxName }}</span></div>
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Dimensions</span><span class="font-semibold text-white">{{ dims.length }} × {{ dims.width }} × {{ dims.height }} mm</span></div>
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Ply Count</span><span class="font-semibold text-white">{{ dims.plyCount }} Ply</span></div>
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Quantity</span><span class="font-semibold text-white">{{ dims.quantity }} pcs</span></div>
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Cutting Length</span><span class="font-semibold text-white">{{ sheet.cuttingLengthMm }} mm</span></div>
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Decal Size</span><span class="font-semibold text-white">{{ sheet.decalSizeMm }} mm</span></div>
+            </div>
+          </div>
+          <div class="review-card">
+            <p class="section-label mb-4">Cost Summary</p>
+            <div class="space-y-2.5 text-sm">
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Total GSM</span><span class="font-semibold text-white">{{ costs.totalGSM|floatformat:0 }}</span></div>
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Total Weight</span><span class="font-semibold text-white">{{ costs.totalWeightGm|floatformat:0 }} gm</span></div>
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Net Paper Cost</span><span class="font-semibold text-white">₹{{ costs.netPaperCost|floatformat:2 }}</span></div>
+              <div class="flex justify-between items-baseline"><span style="color:rgba(200,180,160,.58)">Box MFG Cost</span><span class="font-semibold text-white">₹{{ costs.boxMfgCost|floatformat:2 }}</span></div>
+              <div class="flex justify-between items-baseline pt-3 mt-1" style="border-top:1px solid rgba(255,255,255,.07)">
+                <span class="font-bold text-white">Price (with Tax)</span>
+                <span class="font-extrabold text-xl accent-text">₹{{ costs.boxPriceWithTax|floatformat:2 }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cutting Diagram -->
+        <div class="review-card">
+          <p class="section-label mb-3">Cutting Diagram <span style="font-size:.65rem;font-weight:400;color:rgba(200,180,160,.35);text-transform:none;letter-spacing:0">(flat sheet layout)</span></p>
+          <canvas id="review-cut-canvas" style="max-width:100%;border-radius:10px;background:rgba(0,0,0,.3);display:block"></canvas>
+        </div>
+        <script>
+        (function(){
+          var L={{ dims.length }}, W={{ dims.width }}, H={{ dims.height }};
+          var sL={{ sheet.cuttingLengthMm }}, sW={{ sheet.decalSizeMm }};
+          var flap = H/2 + 10;
+          var canvas = document.getElementById('review-cut-canvas');
+          if(!canvas) return;
+          function draw(){
+            var parentW = canvas.parentElement.clientWidth - 32 || 560;
+            var sc = Math.min(parentW / sL, 0.65);
+            sc = Math.max(sc, 0.15);
+            var cW = Math.round(sL*sc + 70), cH = Math.round(sW*sc + 70);
+            canvas.width = cW; canvas.height = cH;
+            var ctx = canvas.getContext('2d');
+            ctx.clearRect(0,0,cW,cH);
+            var ox=35, oy=30;
+            var sw=sL*sc, sh=sW*sc;
+
+            /* background */
+            ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillRect(0,0,cW,cH);
+
+            /* flap zones (lighter tint) */
+            var fh=flap*sc;
+            ctx.fillStyle='rgba(249,115,22,.05)';
+            ctx.fillRect(ox,oy,sw,fh);
+            ctx.fillRect(ox,oy+sh-fh,sw,fh);
+
+            /* body zone */
+            ctx.fillStyle='rgba(249,115,22,.09)';
+            ctx.fillRect(ox,oy+fh,sw,sh-2*fh);
+
+            /* sheet outline */
+            ctx.strokeStyle='rgba(249,115,22,.65)'; ctx.lineWidth=1.5;
+            ctx.setLineDash([6,3]); ctx.strokeRect(ox,oy,sw,sh); ctx.setLineDash([]);
+
+            /* vertical score lines (panel dividers) */
+            ctx.strokeStyle='rgba(249,115,22,.45)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+            var cumX = ox;
+            [L,W,L].forEach(function(v){
+              cumX += v*sc;
+              ctx.beginPath(); ctx.moveTo(cumX,oy); ctx.lineTo(cumX,oy+sh); ctx.stroke();
+            });
+            ctx.setLineDash([]);
+
+            /* horizontal flap score lines */
+            ctx.strokeStyle='rgba(251,191,36,.6)'; ctx.lineWidth=1.2; ctx.setLineDash([4,3]);
+            ctx.beginPath(); ctx.moveTo(ox,oy+fh); ctx.lineTo(ox+sw,oy+fh); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(ox,oy+sh-fh); ctx.lineTo(ox+sw,oy+sh-fh); ctx.stroke();
+            ctx.setLineDash([]);
+
+            /* panel labels */
+            ctx.font='bold 10px Inter,sans-serif'; ctx.textAlign='center'; ctx.fillStyle='rgba(249,115,22,.7)';
+            var lx=ox, panels=[['L',L],['W',W],['L',L],['W',W]];
+            panels.forEach(function(p){
+              ctx.fillText(p[0]+' '+p[1]+'mm', lx+p[1]*sc/2, oy+sh/2+4);
+              lx += p[1]*sc;
+            });
+
+            /* flap labels */
+            ctx.font='9px Inter,sans-serif'; ctx.fillStyle='rgba(251,191,36,.55)';
+            ctx.fillText('Flap ≈'+Math.round(flap)+'mm', ox+sw/2, oy+fh/2+3);
+            ctx.fillText('Flap ≈'+Math.round(flap)+'mm', ox+sw/2, oy+sh-fh/2+3);
+
+            /* dimension lines */
+            ctx.fillStyle='rgba(249,115,22,.85)'; ctx.font='11px Inter,sans-serif'; ctx.textAlign='center';
+            /* top: sheet length */
+            ctx.fillText(sL+' mm', ox+sw/2, oy-10);
+            /* left: sheet width */
+            ctx.save(); ctx.translate(ox-14, oy+sh/2); ctx.rotate(-Math.PI/2);
+            ctx.fillText(sW+' mm', 0, 0);
+            ctx.restore();
+          }
+          draw();
+          window.addEventListener('resize', draw);
+        })();
+        </script>
+
+        <!-- Paper layers summary table -->
+        <div class="review-card">
+          <p class="section-label mb-4">Paper Layers</p>
+          <div class="overflow-x-auto">
+            <table style="width:100%;border-collapse:collapse;font-size:.82rem">
+              <thead>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.07)">
+                  <th style="text-align:left;padding:.45rem .6rem;color:rgba(200,180,160,.45);font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em">Layer</th>
+                  <th style="text-align:center;padding:.45rem .6rem;color:rgba(200,180,160,.45);font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em">Type</th>
+                  <th style="text-align:center;padding:.45rem .6rem;color:rgba(200,180,160,.45);font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em">BF</th>
+                  <th style="text-align:center;padding:.45rem .6rem;color:rgba(200,180,160,.45);font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em">GSM</th>
+                  <th style="text-align:center;padding:.45rem .6rem;color:rgba(200,180,160,.45);font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em">FF</th>
+                  <th style="text-align:right;padding:.45rem .6rem;color:rgba(200,180,160,.45);font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em">Rate/kg</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for layer in layers %}
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04)">
+                  <td style="padding:.5rem .6rem;color:white;font-weight:600">{{ layer.name }}</td>
+                  <td style="padding:.5rem .6rem;text-align:center">{% if layer.isFlute %}<span class="badge-amber" style="font-size:.65rem">Flute</span>{% else %}<span class="badge-orange" style="font-size:.65rem">Liner</span>{% endif %}</td>
+                  <td style="padding:.5rem .6rem;text-align:center;color:rgba(200,180,160,.75)">{{ layer.bf }}</td>
+                  <td style="padding:.5rem .6rem;text-align:center;color:rgba(200,180,160,.75)">{{ layer.gsm }}</td>
+                  <td style="padding:.5rem .6rem;text-align:center;color:rgba(200,180,160,.75)">{% if layer.isFlute %}{{ layer.ff }}{% else %}—{% endif %}</td>
+                  <td style="padding:.5rem .6rem;text-align:right;color:rgba(200,180,160,.75)">₹{{ layer.ratePerKg }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button type="submit" name="action" value="save" class="btn-secondary flex-1 justify-center" style="padding:.7rem">
+            <svg style="width:14px;height:14px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save to Dashboard
+          </button>
+          <button type="submit" name="action" value="generate" class="btn-primary flex-1 justify-center" style="padding:.7rem">
+            Generate Quotation
+            <svg style="width:14px;height:14px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Navigation -->
+    <div class="flex justify-between mt-6 reveal">
+      {% if step > 1 %}
+      <button type="submit" name="action" value="prev" class="btn-secondary">
+        <svg style="width:14px;height:14px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        Back
+      </button>
+      {% else %}
+      <div></div>
+      {% endif %}
+      {% if step < 4 %}
+      <button type="submit" name="action" value="next" class="btn-primary">
+        Next Step
+        <svg style="width:14px;height:14px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

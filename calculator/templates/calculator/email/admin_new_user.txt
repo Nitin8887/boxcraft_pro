@@ -1,0 +1,18 @@
+Hi Admin,
+
+A new user has registered on BoxCraft Pro and is awaiting your approval.
+
+User Details:
+  Username : {{ user.username }}
+  Full Name: {{ user.get_full_name|default:"Not provided" }}
+  Email    : {{ user.email }}
+  Joined   : {{ user.date_joined }}
+
+To approve or manage this user, visit the Admin Panel:
+{{ admin_url }}
+
+If you did not expect this registration, you can delete the user from the panel.
+
+——
+BoxCraft Pro System
+{{ domain }}

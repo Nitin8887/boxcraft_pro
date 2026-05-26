@@ -1,0 +1,85 @@
+{% extends "calculator/base.html" %}
+{% block title %}Profile — BoxCraft Pro{% endblock %}
+{% block extra_head %}
+<style>
+.profile-header{background:linear-gradient(135deg,rgba(249,115,22,.1) 0%,rgba(234,88,12,.05) 100%);border:1px solid rgba(249,115,22,.15);border-radius:20px;padding:1.75rem;position:relative;overflow:hidden;margin-bottom:1.5rem}
+.profile-header::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(249,115,22,.4),transparent)}
+.avatar-ring{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.avatar-ring::before{content:'';position:absolute;inset:-4px;border-radius:22px;border:2px solid rgba(249,115,22,.3);animation:glow-ring 2.4s ease-in-out infinite}
+</style>
+{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-10 animate-in">
+
+  <!-- Header -->
+  <div class="profile-header reveal">
+    <div class="flex items-center gap-5">
+      <div class="avatar-ring">
+        <div class="rounded-2xl flex items-center justify-center text-2xl font-extrabold text-white accent-grad" style="width:68px;height:68px;box-shadow:0 6px 24px rgba(249,115,22,.4)">
+          {{ user.first_name|first|upper|default:user.username|first|upper }}
+        </div>
+      </div>
+      <div>
+        <h1 class="text-2xl font-bold text-white mb-0.5" style="letter-spacing:-.03em;font-family:'Space Grotesk',sans-serif">{{ user.first_name|default:user.username }}</h1>
+        <p style="color:rgba(200,180,160,.52);font-size:.9rem">{{ user.email|default:"No email set" }}</p>
+        <div class="flex items-center gap-2 mt-2">
+          {% if user.is_admin %}<span class="badge-amber">Admin</span>{% endif %}
+          <span class="badge-orange">Active</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="glass p-8 reveal d1" style="border-radius:22px">
+    <form method="post" class="space-y-6">
+      {% csrf_token %}
+      <div>
+        <h2 class="font-bold text-white mb-5" style="font-family:'Space Grotesk',sans-serif;font-size:1rem;letter-spacing:-.02em;border-bottom:1px solid rgba(255,255,255,.06);padding-bottom:.75rem">Account Information</h2>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="section-label block mb-2">First Name</label>
+            <input type="text" name="first_name" value="{{ user.first_name }}" class="form-input" />
+          </div>
+          <div>
+            <label class="section-label block mb-2">Last Name</label>
+            <input type="text" name="last_name" value="{{ user.last_name }}" class="form-input" />
+          </div>
+        </div>
+        <div class="mt-4">
+          <label class="section-label block mb-2">Email</label>
+          <input type="email" name="email" value="{{ user.email }}" class="form-input" />
+        </div>
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,.06);padding-top:1.5rem">
+        <h2 class="font-bold text-white mb-5" style="font-family:'Space Grotesk',sans-serif;font-size:1rem;letter-spacing:-.02em">Change Password <span style="font-size:.8rem;font-weight:400;color:rgba(200,180,160,.35)">(leave blank to keep current)</span></h2>
+        <div class="space-y-4">
+          <div>
+            <label class="section-label block mb-2">Current Password</label>
+            <input type="password" name="current_password" class="form-input" placeholder="Current password" />
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="section-label block mb-2">New Password</label>
+              <input type="password" name="new_password" class="form-input" placeholder="New password" />
+            </div>
+            <div>
+              <label class="section-label block mb-2">Confirm Password</label>
+              <input type="password" name="confirm_password" class="form-input" placeholder="Confirm new password" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="btn-primary">
+          <svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          Save Changes
+        </button>
+        <a href="/dashboard/" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

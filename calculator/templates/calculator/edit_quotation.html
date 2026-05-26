@@ -1,0 +1,289 @@
+{% extends "calculator/base.html" %}
+{% block title %}Edit Quotation {{ q.quotation_number }} — BoxCraft Pro{% endblock %}
+{% block extra_head %}
+<style>
+.eq-card{background:rgba(255,255,255,.038);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);border-radius:20px;overflow:hidden;position:relative}
+.eq-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),rgba(249,115,22,.06),transparent);pointer-events:none}
+.eq-head{padding:.9rem 1.4rem;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:.65rem;background:rgba(0,0,0,.2)}
+.eq-body{padding:1.4rem}
+.eq-num{width:22px;height:22px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;color:white;background:linear-gradient(135deg,#f97316,#ea580c)}
+.layer-row{background:rgba(0,0,0,.3);border:1.5px solid rgba(255,255,255,.07);border-radius:14px;padding:1.1rem;margin-bottom:.75rem;transition:border-color .2s;position:relative;overflow:hidden}
+.layer-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;opacity:0;transition:opacity .2s}
+.layer-row.is-flute::before{background:linear-gradient(180deg,#fbbf24,#f59e0b);opacity:.7}
+.layer-row.is-liner::before{background:linear-gradient(180deg,#f97316,#ea580c);opacity:.5}
+.layer-row:last-child{margin-bottom:0}
+.layer-row:hover{border-color:rgba(249,115,22,.18)}
+.flabel{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:rgba(200,180,160,.42);margin-bottom:.4rem;display:block}
+.readonly-field{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.06);border-radius:10px;padding:.55rem .85rem;font-size:.82rem;color:rgba(200,180,160,.55);font-family:'Space Grotesk',sans-serif}
+</style>
+{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8 animate-in">
+
+  <div class="flex items-center gap-3 mb-7 reveal">
+    <a href="/quotation/{{ q.pk }}/" class="btn-secondary" style="padding:.4rem .85rem;font-size:.82rem">
+      <svg style="width:14px;height:14px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Back
+    </a>
+    <div>
+      <h1 class="text-xl font-bold text-white" style="letter-spacing:-.03em;font-family:'Space Grotesk',sans-serif">Edit Quotation</h1>
+      <p class="text-xs" style="color:rgba(200,180,160,.45)">{{ q.quotation_number }} · {{ q.box_name }}</p>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="lg:col-span-2 space-y-5">
+
+        <!-- 1. Configuration -->
+        <div class="eq-card reveal">
+          <div class="eq-head">
+            <div class="eq-num">1</div>
+            <h2 class="font-semibold text-white" style="font-size:.9rem">Configuration</h2>
+          </div>
+          <div class="eq-body">
+            <div class="mb-4">
+              <label class="flabel">Ply Count</label>
+              <div class="readonly-field">{{ q.ply_count }}-Ply <span style="font-size:.68rem;color:rgba(200,180,160,.3)">(cannot change — re-create via Estimator)</span></div>
+            </div>
+            <div>
+              <label class="flabel" for="eq-boxname">Box Name</label>
+              <input id="eq-boxname" type="text" name="box_name" value="{{ q.box_name }}" required class="form-input" placeholder="e.g. Export Box A" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Dimensions & Quantity -->
+        <div class="eq-card reveal d1">
+          <div class="eq-head">
+            <div class="eq-num">2</div>
+            <h2 class="font-semibold text-white" style="font-size:.9rem">Dimensions &amp; Quantity</h2>
+          </div>
+          <div class="eq-body">
+            <div class="grid grid-cols-3 gap-4 mb-4">
+              <div>
+                <label class="flabel">Length (mm)</label>
+                <input type="number" name="length" value="{{ q.length|floatformat:0 }}" min="10" max="3000" required class="form-input" />
+              </div>
+              <div>
+                <label class="flabel">Width (mm)</label>
+                <input type="number" name="width" value="{{ q.width|floatformat:0 }}" min="10" max="3000" required class="form-input" />
+              </div>
+              <div>
+                <label class="flabel">Height (mm)</label>
+                <input type="number" name="height" value="{{ q.height|floatformat:0 }}" min="10" max="3000" required class="form-input" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="flabel">Number of Ups</label>
+                <input type="number" name="number_of_ups" value="{{ q.number_of_ups }}" min="1" max="20" required class="form-input" />
+              </div>
+              <div>
+                <label class="flabel">Quantity (pcs)</label>
+                <input type="number" name="quantity" value="{{ q.quantity }}" min="1" required class="form-input" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Paper Layers -->
+        <div class="eq-card reveal d2">
+          <div class="eq-head">
+            <div class="eq-num">3</div>
+            <h2 class="font-semibold text-white" style="font-size:.9rem">Paper Layers</h2>
+          </div>
+          <div class="eq-body">
+            {% for layer in q.layers %}
+            <div class="layer-row {% if layer.isFlute %}is-flute{% else %}is-liner{% endif %}">
+              <div class="flex items-center gap-2 mb-3">
+                <div style="width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:800;{% if layer.isFlute %}background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.25);color:#fcd34d{% else %}background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.22);color:#fb923c{% endif %}">{{ forloop.counter }}</div>
+                <span class="font-semibold text-white" style="font-size:.85rem">{{ layer.name }}</span>
+                {% if layer.isFlute %}<span class="badge-amber" style="font-size:.65rem">Flute</span>{% else %}<span class="badge-orange" style="font-size:.65rem">Liner</span>{% endif %}
+              </div>
+              <div class="grid gap-3 {% if layer.isFlute %}grid-cols-2 sm:grid-cols-4{% else %}grid-cols-3{% endif %}">
+                <div>
+                  <label class="flabel">BF Grade</label>
+                  <input type="number" name="bf_{{ forloop.counter0 }}" value="{{ layer.bf }}" step="0.5" min="0" class="form-input" id="eq-bf-{{ forloop.counter0 }}" oninput="eqLookupRate({{ forloop.counter0 }})" />
+                </div>
+                <div>
+                  <label class="flabel">GSM</label>
+                  <input type="number" name="gsm_{{ forloop.counter0 }}" value="{{ layer.gsm }}" min="0" class="form-input" id="eq-gsm-{{ forloop.counter0 }}" oninput="eqLookupRate({{ forloop.counter0 }})" />
+                </div>
+                <div>
+                  <label class="flabel">
+                    Rate / kg (₹)
+                    <span id="eq-rate-hint-{{ forloop.counter0 }}" class="ml-1 text-xs font-normal hidden" style="color:#86efac">✓ auto</span>
+                  </label>
+                  <input type="number" name="ratePerKg_{{ forloop.counter0 }}" value="{{ layer.ratePerKg }}" step="0.5" min="0" class="form-input" id="eq-rate-{{ forloop.counter0 }}" />
+                </div>
+                {% if layer.isFlute %}
+                <div>
+                  <label class="flabel">FF (Flute Factor)</label>
+                  <input type="number" name="ff_{{ forloop.counter0 }}" value="{{ layer.ff|default:'1.4' }}" step="0.1" min="0" class="form-input" />
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- 4. Cost Inputs -->
+        <div class="eq-card reveal d3">
+          <div class="eq-head">
+            <div class="eq-num">4</div>
+            <h2 class="font-semibold text-white" style="font-size:.9rem">Cost Parameters</h2>
+          </div>
+          <div class="eq-body">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="flabel">Waste %</label>
+                <div class="relative">
+                  <input type="number" name="wastePercent" value="{{ q.cost_inputs.wastePercent|default:'3' }}" step="0.5" min="0" class="form-input pr-7" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:rgba(200,180,160,.38)">%</span>
+                </div>
+              </div>
+              <div>
+                <label class="flabel">Conversion Cost / kg</label>
+                <div class="relative">
+                  <input type="number" name="conversionCostPerKg" value="{{ q.cost_inputs.conversionCostPerKg|default:'9' }}" step="0.5" min="0" class="form-input pr-7" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:rgba(200,180,160,.38)">₹</span>
+                </div>
+              </div>
+              <div>
+                <label class="flabel">Overhead Charges</label>
+                <div class="relative">
+                  <input type="number" name="overheadCharges" value="{{ q.cost_inputs.overheadCharges|default:'0' }}" step="0.5" min="0" class="form-input pr-7" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:rgba(200,180,160,.38)">₹</span>
+                </div>
+              </div>
+              <div>
+                <label class="flabel">Profit %</label>
+                <div class="relative">
+                  <input type="number" name="profitPercent" value="{{ q.cost_inputs.profitPercent|default:'15' }}" step="0.5" min="0" class="form-input pr-7" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:rgba(200,180,160,.38)">%</span>
+                </div>
+              </div>
+              <div>
+                <label class="flabel">Tax %</label>
+                <div class="relative">
+                  <input type="number" name="taxPercent" value="{{ q.cost_inputs.taxPercent|default:'12' }}" step="0.5" min="0" class="form-input pr-7" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs" style="color:rgba(200,180,160,.38)">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Customer Details -->
+        <div class="eq-card reveal d4">
+          <div class="eq-head">
+            <div class="eq-num">5</div>
+            <h2 class="font-semibold text-white" style="font-size:.9rem">Customer Details <span style="font-size:.72rem;font-weight:400;color:rgba(200,180,160,.35)">(optional)</span></h2>
+          </div>
+          <div class="eq-body">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="flabel">Customer Name</label>
+                <input type="text" name="customer_name" value="{{ q.customer_name }}" class="form-input" placeholder="e.g. Rahul Sharma" />
+              </div>
+              <div>
+                <label class="flabel">Company</label>
+                <input type="text" name="customer_company" value="{{ q.customer_company }}" class="form-input" placeholder="Company name" />
+              </div>
+              <div>
+                <label class="flabel">Phone</label>
+                <input type="text" name="customer_phone" value="{{ q.customer_phone }}" class="form-input" placeholder="+91 98765 43210" />
+              </div>
+              <div>
+                <label class="flabel">Email</label>
+                <input type="email" name="customer_email" value="{{ q.customer_email }}" class="form-input" placeholder="customer@email.com" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="flabel">Address</label>
+                <input type="text" name="customer_address" value="{{ q.customer_address }}" class="form-input" placeholder="Full address" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right sidebar -->
+      <div style="position:sticky;top:80px;height:fit-content">
+        <div class="glass p-6" style="border-radius:20px">
+          <h3 class="font-semibold text-white mb-4 pb-3" style="font-size:.9rem;border-bottom:1px solid rgba(255,255,255,.06)">Current Quote</h3>
+          {% if q.cost_calc %}
+          <div class="space-y-0 mb-5">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:.4rem 0;border-bottom:1px solid rgba(255,255,255,.04)">
+              <span style="font-size:.75rem;color:rgba(200,180,160,.45)">{{ q.length|floatformat:0 }}×{{ q.width|floatformat:0 }}×{{ q.height|floatformat:0 }} mm</span>
+              <span style="font-size:.75rem;color:rgba(200,180,160,.45)">{{ q.ply_count }}-ply</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid rgba(255,255,255,.04)">
+              <span style="font-size:.8rem;color:rgba(200,180,160,.5)">Net Paper Cost</span>
+              <span style="font-size:.88rem;font-weight:600;color:#e8ddd5">₹{{ q.cost_calc.netPaperCost|floatformat:2 }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid rgba(255,255,255,.04)">
+              <span style="font-size:.8rem;color:rgba(200,180,160,.5)">Box MFG Cost</span>
+              <span style="font-size:.88rem;font-weight:600;color:#e8ddd5">₹{{ q.cost_calc.boxMfgCost|floatformat:2 }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:.65rem 0">
+              <span style="font-size:.82rem;font-weight:600;color:rgba(200,180,160,.7)">Price / Piece</span>
+              <span style="font-size:1.4rem;font-weight:800;color:#fb923c;font-family:'Space Grotesk',sans-serif">₹{{ q.cost_calc.boxPriceWithTax|floatformat:2 }}</span>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="space-y-2.5">
+            <button type="submit" class="btn-primary w-full justify-center" style="padding:.75rem;font-size:.9rem">
+              <svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Recalculate &amp; Save
+            </button>
+            <a href="/quotation/{{ q.pk }}/" class="btn-secondary w-full justify-center" style="padding:.75rem;font-size:.9rem">Cancel</a>
+          </div>
+
+          <div class="mt-5 pt-4" style="border-top:1px solid rgba(255,255,255,.06)">
+            <p class="section-label mb-3">Quick Info</p>
+            <div class="space-y-1.5 text-xs" style="color:rgba(200,180,160,.45)">
+              <div class="flex justify-between"><span>Quotation</span><span style="color:#fb923c">{{ q.quotation_number }}</span></div>
+              <div class="flex justify-between"><span>Created</span><span>{{ q.created_at|date:"d M Y" }}</span></div>
+              {% if q.sheet_calc %}
+              <div class="flex justify-between"><span>Cutting Length</span><span>{{ q.sheet_calc.cuttingLengthMm }} mm</span></div>
+              <div class="flex justify-between"><span>Decal Size</span><span>{{ q.sheet_calc.decalSizeMm }} mm</span></div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+var eqLookupTimers = {};
+function eqLookupRate(idx) {
+  clearTimeout(eqLookupTimers[idx]);
+  eqLookupTimers[idx] = setTimeout(function() {
+    var bfEl  = document.getElementById('eq-bf-'   + idx);
+    var gsmEl = document.getElementById('eq-gsm-'  + idx);
+    var rateEl= document.getElementById('eq-rate-' + idx);
+    var hint  = document.getElementById('eq-rate-hint-' + idx);
+    if (!bfEl || !gsmEl || !rateEl) return;
+    var bf = parseFloat(bfEl.value), gsm = parseFloat(gsmEl.value);
+    if (!bf || !gsm) return;
+    fetch('/api/paper-rate/?bf=' + bf + '&gsm=' + gsm)
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d.found && d.rate !== null) {
+          rateEl.value = d.rate;
+          if (hint) hint.classList.remove('hidden');
+        } else {
+          if (hint) hint.classList.add('hidden');
+        }
+      }).catch(function(){});
+  }, 600);
+}
+</script>
+{% endblock %}

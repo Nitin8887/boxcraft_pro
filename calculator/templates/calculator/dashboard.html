@@ -1,0 +1,172 @@
+{% extends "calculator/base.html" %}
+{% block title %}Dashboard — BoxCraft Pro{% endblock %}
+{% block extra_head %}
+<style>
+.dash-header{position:relative;overflow:hidden;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:22px;padding:1.6rem;margin-bottom:1.5rem}
+.dash-header::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(249,115,22,.45),transparent);pointer-events:none}
+.dash-header::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse 55% 50% at 0% 50%,rgba(249,115,22,.06),transparent 70%)}
+.search-wrap{position:relative;max-width:320px}
+.search-wrap input{padding-left:2.6rem!important}
+.search-wrap svg{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);pointer-events:none}
+.table-wrap{border-radius:20px;overflow:hidden;box-shadow:0 4px 40px rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.07)}
+.table-wrap .glass{border-radius:0;border:none;overflow:visible}
+.table-wrap .glass::before,.table-wrap .glass::after{display:none}
+.action-link{font-size:.78rem;font-weight:700;text-decoration:none;padding:.28rem .6rem;border-radius:7px;transition:background .15s,opacity .15s}
+.action-link.view{color:#fb923c;background:rgba(249,115,22,.1)}
+.action-link.view:hover{background:rgba(249,115,22,.18)}
+.action-link.edit{color:#93c5fd;background:rgba(147,197,253,.1)}
+.action-link.edit:hover{background:rgba(147,197,253,.18)}
+.action-link.pdf{color:#fcd34d;background:rgba(252,211,77,.1)}
+.action-link.pdf:hover{background:rgba(252,211,77,.18)}
+.action-link.del{color:#fca5a5;background:none;border:none;cursor:pointer;font-family:inherit;font-size:.78rem;font-weight:700;padding:.28rem .6rem;border-radius:7px;transition:background .15s}
+.action-link.del:hover{background:rgba(252,165,165,.12)}
+/* Mini sparkline bar */
+.mini-bar{height:4px;border-radius:2px;background:linear-gradient(90deg,rgba(249,115,22,.3),#f97316);transition:width .8s cubic-bezier(.22,1,.36,1)}
+/* Stat card glow on hover */
+.stat-card-dash{background:rgba(255,255,255,.042);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:1.4rem 1.5rem;position:relative;overflow:hidden;transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s,border-color .3s}
+.stat-card-dash::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),rgba(249,115,22,.1),transparent)}
+.stat-card-dash:hover{transform:translateY(-4px);box-shadow:0 20px 50px rgba(0,0,0,.42),0 0 0 1px rgba(249,115,22,.1);border-color:rgba(249,115,22,.14)}
+</style>
+{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8 animate-in">
+
+  <!-- Header -->
+  <div class="dash-header reveal">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10">
+      <div>
+        <div class="flex items-center gap-3 mb-1">
+          <div class="h-9 w-9 rounded-xl flex items-center justify-center accent-grad" style="box-shadow:0 4px 16px rgba(249,115,22,.38)">
+            <svg style="height:17px;width:17px;color:white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </div>
+          <h1 class="text-2xl font-bold text-white" style="letter-spacing:-.03em;font-family:'Space Grotesk',sans-serif">Dashboard</h1>
+        </div>
+        <p class="text-sm ml-12" style="color:rgba(200,180,160,.55)">
+          Welcome back, <span style="color:#fb923c;font-weight:700">{{ user.first_name|default:user.username }}</span>
+          {% if total %}<span style="color:rgba(200,180,160,.35)"> · </span><span style="color:rgba(200,180,160,.4)">{{ total }} quotation{{ total|pluralize }}</span>{% endif %}
+        </p>
+      </div>
+      <a href="/estimator/" class="btn-primary">
+        <svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Quotation
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  {% if total %}
+  <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 mb-6">
+    <div class="stat-card-dash reveal d1 tilt-card">
+      <div class="section-label mb-3">Total Quotes</div>
+      <div class="text-3xl font-bold text-white counter-anim" style="font-family:'Space Grotesk',sans-serif">{{ total }}</div>
+      <div class="mini-bar mt-3" style="width:70%"></div>
+    </div>
+    <div class="stat-card-dash reveal d2 tilt-card">
+      <div class="section-label mb-3">This Month</div>
+      <div class="text-3xl font-bold text-white" style="font-family:'Space Grotesk',sans-serif;color:#fb923c">{{ quotations|length }}</div>
+      <div class="mini-bar mt-3" style="width:50%"></div>
+    </div>
+    <div class="stat-card-dash reveal d3 tilt-card">
+      <div class="section-label mb-3">Status</div>
+      <div class="text-lg font-bold mt-1" style="color:#4ade80">Active</div>
+      <div class="mini-bar mt-3" style="width:90%;background:linear-gradient(90deg,rgba(74,222,128,.3),#4ade80)"></div>
+    </div>
+    <div class="stat-card-dash reveal d4 tilt-card">
+      <div class="section-label mb-3">Account</div>
+      <div class="text-lg font-bold mt-1" style="color:#fb923c">{{ user.username }}</div>
+      {% if user.is_admin %}<div class="badge-amber mt-2">Admin</div>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Search + Table -->
+  <div class="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 reveal">
+    <div class="search-wrap">
+      <svg style="width:15px;height:15px;color:rgba(200,180,160,.35)" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="dash-search" placeholder="Search quotations…" class="form-input" oninput="filterTable(this.value)" />
+    </div>
+    {% if user.is_admin %}
+    <div class="flex items-center gap-2">
+      <a href="/admin-panel/" class="btn-secondary" style="font-size:.82rem;padding:.45rem 1rem">
+        <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Admin Panel
+      </a>
+      <a href="/box-visualizer/" class="btn-secondary" style="font-size:.82rem;padding:.45rem 1rem">
+        <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        3D Viewer
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if quotations %}
+  <div class="table-wrap reveal">
+    <div class="glass">
+      <div class="overflow-x-auto">
+        <table class="data-table" id="dash-table">
+          <thead>
+            <tr>
+              <th style="padding-left:1.3rem">Quote #</th>
+              <th>Box Name</th>
+              <th class="hidden sm:table-cell">Dimensions</th>
+              <th class="hidden md:table-cell">Customer</th>
+              <th class="hidden lg:table-cell">Date</th>
+              <th style="text-align:right;padding-right:1.3rem">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for q in quotations %}
+            <tr class="dash-row">
+              <td style="padding-left:1.3rem">
+                <span class="font-mono font-semibold" style="color:#fb923c;font-size:.82rem">{{ q.quotation_number }}</span>
+              </td>
+              <td>
+                <div class="font-semibold text-white" style="font-size:.875rem">{{ q.box_name|default:"Unnamed" }}</div>
+                <div class="text-xs mt-0.5" style="color:rgba(200,180,160,.42)">{{ q.ply_count }}-ply · {{ q.number_of_ups }} up{% if q.number_of_ups > 1 %}s{% endif %}</div>
+              </td>
+              <td class="hidden sm:table-cell" style="font-size:.82rem;color:rgba(200,180,160,.65)">{{ q.length|floatformat:0 }}×{{ q.width|floatformat:0 }}×{{ q.height|floatformat:0 }}<span style="opacity:.5"> mm</span></td>
+              <td class="hidden md:table-cell" style="font-size:.82rem;color:rgba(200,180,160,.65)">{{ q.customer_name|default:"—" }}</td>
+              <td class="hidden lg:table-cell" style="font-size:.78rem;color:rgba(200,180,160,.42)">{{ q.created_at|date:"d M Y" }}</td>
+              <td style="text-align:right;padding-right:1.3rem">
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:4px">
+                  <a href="/quotation/{{ q.pk }}/" class="action-link view">View</a>
+                  <a href="/quotation/{{ q.pk }}/edit/" class="action-link edit">Edit</a>
+                  <a href="/quotation/{{ q.pk }}/pdf/" class="action-link pdf">PDF</a>
+                  <form method="post" action="/quotation/{{ q.pk }}/delete/" style="display:inline" onsubmit="return confirm('Delete this quotation?')">
+                    {% csrf_token %}
+                    <button type="submit" class="action-link del">Del</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="glass p-14 text-center reveal" style="border-radius:20px">
+    <div style="width:72px;height:72px;border-radius:22px;background:rgba(249,115,22,.09);border:1px solid rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;margin:0 auto 1.5rem">
+      <svg style="width:30px;height:30px;color:rgba(249,115,22,.5)" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    </div>
+    <h3 class="font-bold text-white mb-2" style="font-size:1.1rem;font-family:'Space Grotesk',sans-serif">No quotations yet</h3>
+    <p class="mb-6" style="color:rgba(200,180,160,.5);font-size:.9rem">Create your first box quotation to get started</p>
+    <a href="/estimator/" class="btn-primary">
+      <svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Quotation
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+function filterTable(q){
+  var rows=document.querySelectorAll('#dash-table .dash-row');
+  var term=q.toLowerCase().trim();
+  rows.forEach(function(r){
+    r.style.display=(!term||r.textContent.toLowerCase().includes(term))?'':'none';
+  });
+}
+</script>
+{% endblock %}

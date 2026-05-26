@@ -1,0 +1,216 @@
+{% extends "calculator/base.html" %}
+{% block title %}Admin Panel — BoxCraft Pro{% endblock %}
+{% block extra_head %}
+<style>
+.admin-section{background:rgba(255,255,255,.04);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);border-radius:20px;overflow:hidden;margin-bottom:1.5rem}
+.admin-section-head{padding:1rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between}
+.admin-section-head.warning{background:rgba(251,191,36,.05);border-bottom-color:rgba(251,191,36,.12)}
+.admin-section-head.danger{background:rgba(239,68,68,.04);border-bottom-color:rgba(239,68,68,.1)}
+.rate-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:.75rem;align-items:center;padding:.75rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s}
+.rate-row:hover{background:rgba(249,115,22,.03)}
+.rate-row:last-child{border-bottom:none}
+.rate-input{background:rgba(0,0,0,.3);border:1.5px solid rgba(255,255,255,.07);border-radius:8px;padding:.45rem .7rem;font-size:.82rem;color:#e8ddd5;width:100%;outline:none;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+.rate-input:focus{border-color:#f97316;box-shadow:0 0 0 2px rgba(249,115,22,.12)}
+.toggle-btn{display:inline-flex;align-items:center;gap:5px;padding:.3rem .7rem;border-radius:7px;font-size:.76rem;font-weight:700;border:none;cursor:pointer;text-decoration:none;transition:all .18s}
+.toggle-enabled{background:rgba(74,222,128,.1);color:#4ade80;border:1px solid rgba(74,222,128,.2)}
+.toggle-enabled:hover{background:rgba(74,222,128,.18)}
+.toggle-disabled{background:rgba(239,68,68,.1);color:#fca5a5;border:1px solid rgba(239,68,68,.2)}
+.toggle-disabled:hover{background:rgba(239,68,68,.18)}
+.user-row{display:grid;grid-template-columns:1fr auto;gap:.75rem;align-items:center;padding:1rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.04);transition:background .15s}
+.user-row:hover{background:rgba(249,115,22,.03)}
+.user-row:last-child{border-bottom:none}
+</style>
+{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8 animate-in">
+
+  <div class="flex items-center justify-between mb-8 reveal">
+    <div>
+      <div class="flex items-center gap-3 mb-1">
+        <div class="h-9 w-9 rounded-xl flex items-center justify-center accent-grad" style="box-shadow:0 4px 16px rgba(249,115,22,.38)">
+          <svg style="height:17px;width:17px;color:white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h1 class="text-2xl font-bold text-white" style="letter-spacing:-.03em;font-family:'Space Grotesk',sans-serif">Admin Panel</h1>
+      </div>
+      <p class="text-sm ml-12" style="color:rgba(200,180,160,.5)">Manage users, paper rates, and platform settings</p>
+    </div>
+    <a href="/box-visualizer/" class="btn-primary">
+      <svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      3D Box Visualizer
+    </a>
+  </div>
+
+  {% if messages %}
+  <div class="mb-6 space-y-2 reveal">
+    {% for message in messages %}
+    <div class="rounded-xl px-4 py-3 text-sm font-semibold {% if message.tags == 'error' %}text-red-300{% else %}text-green-300{% endif %}" style="background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px)">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Pending Approvals -->
+  {% if pending_users %}
+  <div class="admin-section reveal" style="border-color:rgba(251,191,36,.2)">
+    <div class="admin-section-head warning">
+      <div class="flex items-center gap-3">
+        <div class="h-8 w-8 rounded-xl flex items-center justify-center" style="background:rgba(251,191,36,.12)">
+          <svg style="width:15px;height:15px;color:#fbbf24" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-white" style="font-size:.9rem">Pending Approvals</h2>
+          <p class="text-xs" style="color:rgba(200,180,160,.42)">Waiting for your review</p>
+        </div>
+      </div>
+      <span class="badge-amber">{{ pending_users|length }} pending</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="data-table">
+        <thead><tr><th>User</th><th>Email</th><th>Registered</th><th style="text-align:right;padding-right:1.3rem">Actions</th></tr></thead>
+        <tbody>
+          {% for u in pending_users %}
+          <tr>
+            <td><div class="font-semibold text-white">{{ u.get_full_name|default:u.username }}</div><div class="text-xs" style="color:rgba(200,180,160,.4)">@{{ u.username }}</div></td>
+            <td style="font-size:.82rem;color:rgba(200,180,160,.65)">{{ u.email|default:"—" }}</td>
+            <td style="font-size:.78rem;color:rgba(200,180,160,.42)">{{ u.date_joined|date:"d M Y" }}</td>
+            <td style="text-align:right;padding-right:1.3rem">
+              <div style="display:flex;gap:4px;justify-content:flex-end;align-items:center">
+                <form method="post" action="/admin-panel/user/{{ u.username }}/approve/" style="display:inline">{% csrf_token %}<button type="submit" class="toggle-btn toggle-enabled"><svg style="width:11px;height:11px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Approve</button></form>
+                <form method="post" action="/admin-panel/user/{{ u.username }}/delete/" style="display:inline" onsubmit="return confirm('Delete this user?')">{% csrf_token %}<button type="submit" class="toggle-btn toggle-disabled"><svg style="width:11px;height:11px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Reject</button></form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Users -->
+  <div class="admin-section reveal d1">
+    <div class="admin-section-head">
+      <div class="flex items-center gap-3">
+        <div class="h-8 w-8 rounded-xl flex items-center justify-center accent-grad"><svg style="width:15px;height:15px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <h2 class="font-semibold text-white" style="font-size:.9rem">All Users</h2>
+      </div>
+      <span class="badge-orange">{{ all_users|length }} total</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="data-table">
+        <thead><tr><th>User</th><th>Email</th><th>Status</th><th class="hidden md:table-cell">Quotations</th><th class="hidden md:table-cell">Joined</th><th style="text-align:right;padding-right:1.3rem">Actions</th></tr></thead>
+        <tbody>
+          {% for u in all_users %}
+          <tr>
+            <td>
+              <div class="font-semibold text-white">{{ u.get_full_name|default:u.username }}</div>
+              <div class="text-xs" style="color:rgba(200,180,160,.4)">@{{ u.username }}</div>
+            </td>
+            <td style="font-size:.82rem;color:rgba(200,180,160,.65)">{{ u.email|default:"—" }}</td>
+            <td>
+              {% if u.is_disabled %}<span class="badge-red">Disabled</span>
+              {% elif not u.is_approved %}<span class="badge-amber">Pending</span>
+              {% else %}<span style="display:inline-flex;align-items:center;padding:.22rem .7rem;border-radius:999px;font-size:.68rem;font-weight:700;background:rgba(74,222,128,.1);color:#4ade80;border:1px solid rgba(74,222,128,.2)">Active</span>{% endif %}
+              {% if u.is_staff %}<span class="badge-blue ml-1">Admin</span>{% endif %}
+            </td>
+            <td class="hidden md:table-cell" style="font-size:.82rem;color:rgba(200,180,160,.5)">{{ u.quotation_count }}</td>
+            <td class="hidden md:table-cell" style="font-size:.78rem;color:rgba(200,180,160,.42)">{{ u.date_joined|date:"d M Y" }}</td>
+            <td style="text-align:right;padding-right:1.3rem">
+              <div style="display:flex;gap:4px;justify-content:flex-end;align-items:center;flex-wrap:wrap">
+                <a href="/admin-panel/user/{{ u.username }}/edit/" class="toggle-btn" style="background:rgba(147,197,253,.1);color:#93c5fd;border:1px solid rgba(147,197,253,.2)">
+                  <svg style="width:10px;height:10px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  Edit
+                </a>
+                <form method="post" action="/admin-panel/user/{{ u.username }}/toggle/" style="display:inline">{% csrf_token %}
+                  <button type="submit" class="toggle-btn {% if u.is_disabled %}toggle-enabled{% else %}toggle-disabled{% endif %}">
+                    {% if u.is_disabled %}
+                      <svg style="width:10px;height:10px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Enable
+                    {% else %}
+                      <svg style="width:10px;height:10px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Disable
+                    {% endif %}
+                  </button>
+                </form>
+                {% if u.username != request.user.username %}
+                <form method="post" action="/admin-panel/user/{{ u.username }}/toggle-admin/" style="display:inline">{% csrf_token %}
+                  <button type="submit" class="toggle-btn" style="{% if u.is_staff %}background:rgba(251,191,36,.1);color:#fcd34d;border:1px solid rgba(251,191,36,.22){% else %}background:rgba(147,197,253,.08);color:#93c5fd;border:1px solid rgba(147,197,253,.15){% endif %}">
+                    <svg style="width:10px;height:10px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    {% if u.is_staff %}Revoke Admin{% else %}Make Admin{% endif %}
+                  </button>
+                </form>
+                <form method="post" action="/admin-panel/user/{{ u.username }}/delete/" style="display:inline" onsubmit="return confirm('Permanently delete {{ u.username }}? This cannot be undone.')">{% csrf_token %}
+                  <button type="submit" class="toggle-btn toggle-disabled">
+                    <svg style="width:10px;height:10px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                    Delete
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center;padding:2.5rem;color:rgba(200,180,160,.4);font-size:.875rem">No users found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Paper Rates -->
+  <div class="admin-section reveal d2">
+    <div class="admin-section-head">
+      <div class="flex items-center gap-3">
+        <div class="h-8 w-8 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,#f59e0b,#d97706)"><svg style="width:15px;height:15px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <h2 class="font-semibold text-white" style="font-size:.9rem">Paper Rates</h2>
+      </div>
+      <span class="badge-amber">{{ paper_rates|length }} rates</span>
+    </div>
+    <!-- Add new rate -->
+    <form method="post" action="/admin-panel/rates/save/" class="p-4 border-b" style="border-color:rgba(255,255,255,.06)">
+      {% csrf_token %}
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:.75rem;align-items:end">
+        <div><label class="section-label block mb-2">Burst Factor</label><input type="number" name="bf" step="0.1" placeholder="e.g. 20" class="rate-input" required /></div>
+        <div><label class="section-label block mb-2">GSM</label><input type="number" name="gsm" step="1" placeholder="e.g. 120" class="rate-input" required /></div>
+        <div><label class="section-label block mb-2">Rate / kg (₹)</label><input type="number" name="rate_per_kg" step="0.01" placeholder="e.g. 45.00" class="rate-input" required /></div>
+        <button type="submit" class="btn-primary" style="padding:.5rem 1rem;font-size:.82rem;white-space:nowrap">Add Rate</button>
+      </div>
+    </form>
+    <!-- Existing rates -->
+    <div>
+      {% for r in paper_rates %}
+      <div class="rate-row">
+        <div><div class="section-label mb-1">Burst Factor</div><div class="font-semibold text-white" style="font-size:.9rem">{{ r.bf }}</div></div>
+        <div><div class="section-label mb-1">GSM</div><div class="font-semibold text-white" style="font-size:.9rem">{{ r.gsm }}</div></div>
+        <div><div class="section-label mb-1">Rate / kg</div><div class="font-semibold" style="font-size:.9rem;color:#fb923c">₹{{ r.rate_per_kg }}</div></div>
+        <form method="post" action="/admin-panel/rates/{{ r.pk }}/delete/" onsubmit="return confirm('Delete this rate?')">{% csrf_token %}<button type="submit" class="toggle-btn toggle-disabled" style="font-size:.75rem">Delete</button></form>
+      </div>
+      {% empty %}
+      <div class="p-8 text-center" style="color:rgba(200,180,160,.4);font-size:.875rem">No paper rates configured. Add your first rate above.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Cost Settings -->
+  <div class="admin-section reveal d3">
+    <div class="admin-section-head">
+      <div class="flex items-center gap-3">
+        <div class="h-8 w-8 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)"><svg style="width:15px;height:15px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 1 1-14.14 0"/></svg></div>
+        <h2 class="font-semibold text-white" style="font-size:.9rem">Cost Settings</h2>
+      </div>
+    </div>
+    <form method="post" action="/admin-panel/cost-settings/save/" class="p-5">
+      {% csrf_token %}
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 mb-5">
+        <div><label class="section-label block mb-2">Waste %</label><input type="number" name="waste_percent" value="{{ cost_settings.waste_percent }}" step="0.1" class="form-input" /></div>
+        <div><label class="section-label block mb-2">Conversion ₹/kg</label><input type="number" name="conversion_cost_per_kg" value="{{ cost_settings.conversion_cost_per_kg }}" step="0.01" class="form-input" /></div>
+        <div><label class="section-label block mb-2">Overhead ₹</label><input type="number" name="overhead_charges" value="{{ cost_settings.overhead_charges }}" step="0.01" class="form-input" /></div>
+        <div><label class="section-label block mb-2">Profit %</label><input type="number" name="profit_percent" value="{{ cost_settings.profit_percent }}" step="0.1" class="form-input" /></div>
+        <div><label class="section-label block mb-2">Tax %</label><input type="number" name="tax_percent" value="{{ cost_settings.tax_percent }}" step="0.1" class="form-input" /></div>
+      </div>
+      <button type="submit" class="btn-primary">
+        <svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Save Settings
+      </button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

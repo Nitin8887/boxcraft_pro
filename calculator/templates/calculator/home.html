@@ -1,0 +1,336 @@
+{% extends "calculator/base.html" %}
+{% block title %}BoxCraft Pro — Professional Corrugated Box Costing{% endblock %}
+{% block extra_head %}
+<style>
+.hero-wrap{position:relative;overflow:hidden;min-height:100vh;display:flex;align-items:flex-start}
+.hero-mesh{
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(249,115,22,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(249,115,22,.05) 1px,transparent 1px);
+  background-size:80px 80px;
+  -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 35%,black 0%,transparent 100%);
+  mask-image:radial-gradient(ellipse 85% 75% at 50% 35%,black 0%,transparent 100%);
+  animation:mesh-breathe 20s ease-in-out infinite alternate;
+}
+@keyframes mesh-breathe{0%{opacity:.55;background-size:80px 80px}100%{opacity:1;background-size:82px 82px}}
+.hero-geo{position:absolute;pointer-events:none;z-index:0;border:1px solid rgba(249,115,22,.1);border-radius:4px}
+.geo-1{width:80px;height:80px;top:18%;left:7%;transform:rotate(20deg);animation:geo-float 14s ease-in-out infinite;animation-delay:-2s}
+.geo-2{width:48px;height:48px;top:22%;right:10%;transform:rotate(-35deg);animation:geo-float 18s ease-in-out infinite;animation-delay:-7s}
+.geo-3{width:110px;height:110px;bottom:18%;left:14%;transform:rotate(10deg);animation:geo-float 22s ease-in-out infinite;animation-delay:-11s;opacity:.45}
+.geo-4{width:32px;height:32px;top:58%;right:7%;transform:rotate(45deg);animation:geo-float 16s ease-in-out infinite;animation-delay:-4s}
+@keyframes geo-float{0%,100%{transform-origin:center;transform:rotate(var(--rot,20deg)) translateY(0px) translateX(0px)}33%{transform:rotate(calc(var(--rot,20deg)+8deg)) translateY(-16px) translateX(4px)}66%{transform:rotate(calc(var(--rot,20deg)-5deg)) translateY(-8px) translateX(-3px)}}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:#f97316;position:relative;flex-shrink:0}
+.pulse-dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;background:rgba(249,115,22,.3);animation:dot-ping 2s ease-in-out infinite}
+@keyframes dot-ping{0%{transform:scale(1);opacity:.8}70%{transform:scale(2.5);opacity:0}100%{transform:scale(2.5);opacity:0}}
+.hero-headline{background:linear-gradient(165deg,#fff 0%,rgba(255,255,255,.9) 45%,rgba(255,225,200,.72) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-family:'Space Grotesk',sans-serif;line-height:1.08;letter-spacing:-.03em}
+.feat-card{background:rgba(255,255,255,.04);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:1.75rem;position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s,border-color .35s}
+.feat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),rgba(249,115,22,.08),transparent)}
+.feat-card:hover{transform:translateY(-6px) scale(1.014);box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 1px rgba(249,115,22,.12),0 0 40px rgba(249,115,22,.06);border-color:rgba(249,115,22,.14)}
+.feat-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:1.2rem;position:relative}
+.feat-icon-glow{position:absolute;inset:-6px;border-radius:18px;background:inherit;filter:blur(14px);opacity:.35;z-index:-1}
+.stat-strip{background:rgba(255,255,255,.038);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:1.5rem 2rem}
+.stat-divider{border-right:1px solid rgba(255,255,255,.06)}
+.cta-card{background:linear-gradient(135deg,rgba(249,115,22,.11) 0%,rgba(234,88,12,.05) 50%,rgba(120,40,8,.03) 100%);border:1px solid rgba(249,115,22,.18);border-radius:24px;position:relative;overflow:hidden}
+.cta-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 0% 50%,rgba(249,115,22,.09),transparent 60%),radial-gradient(ellipse 50% 60% at 100% 50%,rgba(234,88,12,.05),transparent 60%);pointer-events:none}
+.cta-card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(249,115,22,.4),rgba(255,255,255,.18),rgba(249,115,22,.4),transparent)}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- Public navbar for home page -->
+<nav style="position:sticky;top:0;z-index:200;background:rgba(8,4,2,.92);backdrop-filter:blur(40px) saturate(1.6);-webkit-backdrop-filter:blur(40px) saturate(1.6);border-bottom:1px solid rgba(255,255,255,.06);box-shadow:0 1px 40px rgba(0,0,0,.5)" class="no-print">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="flex justify-between items-center" style="height:3.75rem">
+      <!-- Logo -->
+      <a href="/" style="text-decoration:none;display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <div style="position:relative;height:36px;width:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f97316,#ea580c);box-shadow:0 3px 18px rgba(249,115,22,.48)">
+          <div style="position:absolute;inset:-4px;border-radius:15px;border:1px solid rgba(249,115,22,.3);animation:glow-ring 3s ease-in-out infinite;pointer-events:none"></div>
+          <svg style="height:16px;width:16px;color:white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <span style="font-size:15px;font-weight:700;letter-spacing:-.025em;color:white;font-family:'Space Grotesk',sans-serif">BoxCraft <span style="background:linear-gradient(135deg,#fb923c,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Pro</span></span>
+      </a>
+
+      <!-- Desktop nav links -->
+      <div class="hidden sm:flex items-center gap-1">
+        <a href="#features" style="padding:.4rem .85rem;border-radius:10px;font-size:.875rem;font-weight:500;color:rgba(232,221,213,.55);text-decoration:none;transition:background .18s,color .18s" onmouseover="this.style.background='rgba(255,255,255,.07)';this.style.color='#e8ddd5'" onmouseout="this.style.background='';this.style.color='rgba(232,221,213,.55)'">Features</a>
+        {% if user.is_authenticated %}
+        <a href="/dashboard/" style="padding:.4rem .85rem;border-radius:10px;font-size:.875rem;font-weight:500;color:rgba(232,221,213,.55);text-decoration:none;transition:background .18s,color .18s" onmouseover="this.style.background='rgba(255,255,255,.07)';this.style.color='#e8ddd5'" onmouseout="this.style.background='';this.style.color='rgba(232,221,213,.55)'">
+          <svg style="width:13px;height:13px;opacity:.7;vertical-align:middle;margin-right:4px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard
+        </a>
+        <a href="/estimator/" style="padding:.4rem .85rem;border-radius:10px;font-size:.875rem;font-weight:500;color:rgba(232,221,213,.55);text-decoration:none;transition:background .18s,color .18s" onmouseover="this.style.background='rgba(255,255,255,.07)';this.style.color='#e8ddd5'" onmouseout="this.style.background='';this.style.color='rgba(232,221,213,.55)'">
+          <svg style="width:13px;height:13px;opacity:.7;vertical-align:middle;margin-right:4px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Estimator
+        </a>
+        <div style="width:1px;height:20px;background:rgba(255,255,255,.08);margin:0 8px"></div>
+        <a href="/logout/" class="btn-primary" style="padding:.42rem 1rem;font-size:.82rem">
+          <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign out
+        </a>
+        {% else %}
+        <a href="/login/" style="padding:.4rem .85rem;border-radius:10px;font-size:.875rem;font-weight:500;color:rgba(232,221,213,.6);text-decoration:none;transition:background .18s,color .18s" onmouseover="this.style.background='rgba(255,255,255,.07)';this.style.color='#e8ddd5'" onmouseout="this.style.background='';this.style.color='rgba(232,221,213,.6)'">Sign In</a>
+        <a href="/register/" class="btn-primary" style="padding:.42rem 1.1rem;font-size:.85rem">
+          <svg style="width:13px;height:13px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          Get Started
+        </a>
+        {% endif %}
+      </div>
+
+      <!-- Mobile toggle -->
+      <button id="home-nav-toggle" class="sm:hidden" onclick="document.getElementById('home-mobile-menu').classList.toggle('hidden')" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer">
+        <svg style="width:17px;height:17px;color:#e8ddd5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="home-mobile-menu" class="sm:hidden hidden" style="border-top:1px solid rgba(255,255,255,.06);background:rgba(8,4,2,.98);padding:.75rem 1rem 1rem">
+    <a href="#features" style="display:block;padding:.6rem .75rem;border-radius:10px;color:rgba(232,221,213,.6);text-decoration:none;font-size:.9rem">Features</a>
+    {% if user.is_authenticated %}
+    <a href="/dashboard/" style="display:block;padding:.6rem .75rem;border-radius:10px;color:rgba(232,221,213,.6);text-decoration:none;font-size:.9rem">Dashboard</a>
+    <a href="/estimator/" style="display:block;padding:.6rem .75rem;border-radius:10px;color:rgba(232,221,213,.6);text-decoration:none;font-size:.9rem">Estimator</a>
+    <div style="padding-top:.5rem"><a href="/logout/" class="btn-primary" style="display:flex;justify-content:center;font-size:.9rem">Sign out</a></div>
+    {% else %}
+    <a href="/login/" style="display:block;padding:.6rem .75rem;border-radius:10px;color:rgba(232,221,213,.6);text-decoration:none;font-size:.9rem">Sign In</a>
+    <div style="padding-top:.5rem"><a href="/register/" class="btn-primary" style="display:flex;justify-content:center;font-size:.9rem">Get Started Free</a></div>
+    {% endif %}
+  </div>
+</nav>
+
+<section class="hero-wrap">
+  <div class="hero-mesh"></div>
+  <div class="hero-geo geo-1"></div>
+  <div class="hero-geo geo-2"></div>
+  <div class="hero-geo geo-3"></div>
+  <div class="hero-geo geo-4"></div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 w-full relative z-10" style="padding-top:max(4rem,10vh);padding-bottom:4rem">
+    <div class="grid items-center gap-16" style="grid-template-columns:1fr auto">
+      <div>
+        <div class="inline-flex items-center gap-2 mb-6" style="background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.22);border-radius:999px;padding:.35rem .9rem;font-size:.78rem;font-weight:600;color:#fb923c">
+          <div class="pulse-dot"></div>
+          Professional Box Costing Platform
+        </div>
+        <h1 class="hero-headline" style="font-size:clamp(2.8rem,7vw,5.2rem);margin-bottom:1.5rem">
+          Precision Pricing<br><span class="accent-text">Perfected.</span>
+        </h1>
+        <p style="font-size:1.05rem;line-height:1.75;color:rgba(232,221,213,.6);max-width:460px;margin-bottom:2.2rem">
+          Generate accurate corrugated box quotations in seconds. Advanced material calculations, real-time cost estimation, and professional PDF output.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          {% if user.is_authenticated %}
+          <a href="/estimator/" class="btn-primary" style="padding:.75rem 1.6rem;font-size:.95rem">
+            <svg style="width:16px;height:16px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Launch Estimator
+          </a>
+          <a href="/dashboard/" class="btn-secondary" style="padding:.75rem 1.6rem;font-size:.95rem">View Dashboard</a>
+          {% else %}
+          <a href="/login/" class="btn-primary" style="padding:.75rem 1.6rem;font-size:.95rem">
+            <svg style="width:16px;height:16px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            Sign In
+          </a>
+          <a href="/register/" class="btn-secondary" style="padding:.75rem 1.6rem;font-size:.95rem">Create Account</a>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-5 mt-7">
+          <span style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:rgba(200,180,160,.48)"><svg style="width:13px;height:13px;color:#f97316" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Multi-ply Support</span>
+          <span style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:rgba(200,180,160,.48)"><svg style="width:13px;height:13px;color:#f97316" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Auto PDF Generation</span>
+          <span style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:rgba(200,180,160,.48)"><svg style="width:13px;height:13px;color:#f97316" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Real-time Cost Calc</span>
+          <span style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:rgba(200,180,160,.48)"><svg style="width:13px;height:13px;color:#f97316" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>3D Visualizer</span>
+        </div>
+      </div>
+
+      <!-- Floating 3D box hero visual -->
+      <div class="hidden lg:block" style="position:relative;flex-shrink:0;width:300px;height:300px">
+        <div style="position:absolute;inset:-28px;border-radius:50%;border:1px solid rgba(249,115,22,.1);animation:glow-ring 3s ease-in-out infinite"></div>
+        <div style="position:absolute;inset:-58px;border-radius:50%;border:1px solid rgba(249,115,22,.05);animation:glow-ring 4.5s ease-in-out infinite;animation-delay:-.6s"></div>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+          <div style="width:160px;height:160px;position:relative;transform-style:preserve-3d;animation:box-rotate 22s linear infinite;transform:rotateY(0deg) rotateX(15deg)">
+            <div style="position:absolute;width:160px;height:160px;background:linear-gradient(135deg,rgba(249,115,22,.16),rgba(234,88,12,.08));border:1px solid rgba(249,115,22,.32);transform:translateZ(80px);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)">
+              <svg style="width:40px;height:40px;color:rgba(249,115,22,.7)" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            </div>
+            <div style="position:absolute;width:160px;height:160px;background:rgba(249,115,22,.05);border:1px solid rgba(249,115,22,.14);transform:translateZ(-80px) rotateY(180deg)"></div>
+            <div style="position:absolute;width:160px;height:160px;background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.18);transform:rotateY(90deg) translateZ(-80px)"></div>
+            <div style="position:absolute;width:160px;height:160px;background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.22);transform:rotateY(-90deg) translateZ(-80px)"></div>
+            <div style="position:absolute;width:160px;height:160px;background:linear-gradient(135deg,rgba(249,115,22,.2),rgba(251,146,60,.08));border:1px solid rgba(249,115,22,.38);transform:rotateX(90deg) translateZ(-80px)"></div>
+            <div style="position:absolute;width:160px;height:160px;background:rgba(249,115,22,.04);border:1px solid rgba(249,115,22,.1);transform:rotateX(-90deg) translateZ(-80px)"></div>
+          </div>
+        </div>
+        <div class="float-gentle" style="position:absolute;top:8%;left:-20px;background:rgba(0,0,0,.75);border:1px solid rgba(249,115,22,.22);border-radius:10px;padding:.5rem .75rem;font-size:.72rem;white-space:nowrap;backdrop-filter:blur(12px)">
+          <div style="color:rgba(200,180,160,.45);margin-bottom:2px">L × W × H</div>
+          <div style="color:#fb923c;font-weight:700;font-family:'Space Grotesk',sans-serif">300×200×150 mm</div>
+        </div>
+        <div class="float-gentle" style="position:absolute;bottom:12%;right:-35px;background:rgba(0,0,0,.75);border:1px solid rgba(249,115,22,.22);border-radius:10px;padding:.5rem .75rem;font-size:.72rem;white-space:nowrap;backdrop-filter:blur(12px);animation-delay:-.9s">
+          <div style="color:rgba(200,180,160,.45);margin-bottom:2px">Cost / piece</div>
+          <div style="color:#fb923c;font-weight:700;font-family:'Space Grotesk',sans-serif">₹ 24.80</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;bottom:0;left:0;right:0;height:100px;pointer-events:none">
+    <svg viewBox="0 0 1440 100" preserveAspectRatio="none" style="width:100%;height:100%">
+      <path d="M0,50 C360,90 720,10 1080,50 C1260,70 1380,40 1440,50 L1440,100 L0,100 Z" fill="rgba(10,6,2,.9)"/>
+    </svg>
+  </div>
+</section>
+
+<!-- Stats -->
+<section class="py-16 relative z-10">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="stat-strip reveal">
+      <div class="grid grid-cols-2 gap-6 sm:grid-cols-4">
+        <div class="text-center stat-divider"><div class="text-3xl font-bold text-white mb-1 counter-anim" style="font-family:'Space Grotesk',sans-serif" data-suffix="+">3</div><div class="text-xs" style="color:rgba(200,180,160,.45);letter-spacing:.06em;text-transform:uppercase;font-weight:600">Ply Options</div></div>
+        <div class="text-center stat-divider"><div class="text-3xl font-bold text-white mb-1" style="font-family:'Space Grotesk',sans-serif"><span class="counter-anim">100</span>%</div><div class="text-xs" style="color:rgba(200,180,160,.45);letter-spacing:.06em;text-transform:uppercase;font-weight:600">Auto Calculated</div></div>
+        <div class="text-center stat-divider"><div class="text-3xl font-bold text-white mb-1 counter-anim" style="font-family:'Space Grotesk',sans-serif" data-prefix="₹">500</div><div class="text-xs" style="color:rgba(200,180,160,.45);letter-spacing:.06em;text-transform:uppercase;font-weight:600">Rates Configurable</div></div>
+        <div class="text-center"><div class="text-3xl font-bold text-white mb-1 counter-anim" style="font-family:'Space Grotesk',sans-serif" data-suffix="s">3</div><div class="text-xs" style="color:rgba(200,180,160,.45);letter-spacing:.06em;text-transform:uppercase;font-weight:600">Quote Generation</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" class="py-20 relative z-10">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="text-center mb-14 reveal">
+      <div class="inline-flex items-center gap-2 mb-4" style="background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.14);border-radius:999px;padding:.3rem .85rem;font-size:.74rem;font-weight:600;color:#fb923c;letter-spacing:.04em;text-transform:uppercase">Platform Features</div>
+      <h2 style="font-size:2.4rem;font-weight:800;color:white;letter-spacing:-.03em;font-family:'Space Grotesk',sans-serif;margin-bottom:.75rem">Everything You Need to Quote<br>with <span class="accent-text">Confidence</span></h2>
+      <p style="font-size:.95rem;color:rgba(200,180,160,.52);max-width:480px;margin:auto;line-height:1.75">From raw material rates to final selling price — every calculation automated.</p>
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="feat-card tilt-card reveal d1">
+        <div class="feat-icon accent-grad" style="box-shadow:0 6px 24px rgba(249,115,22,.32)"><div class="feat-icon-glow accent-grad"></div><svg style="width:22px;height:22px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <h3 style="font-weight:700;color:white;font-size:1rem;margin-bottom:.45rem;letter-spacing:-.02em">Real-time Cost Engine</h3>
+        <p style="font-size:.875rem;line-height:1.65;color:rgba(200,180,160,.55)">Watch costs update instantly as you adjust dimensions, paper grades, and quantities.</p>
+      </div>
+      <div class="feat-card tilt-card reveal d2">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 6px 24px rgba(59,130,246,.32)"><div class="feat-icon-glow" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8)"></div><svg style="width:22px;height:22px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <h3 style="font-weight:700;color:white;font-size:1rem;margin-bottom:.45rem;letter-spacing:-.02em">3D Box Visualizer</h3>
+        <p style="font-size:.875rem;line-height:1.65;color:rgba(200,180,160,.55)">Interactive 3D preview with cutting diagram generator. Visualize every box before production.</p>
+      </div>
+      <div class="feat-card tilt-card reveal d3">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 6px 24px rgba(16,185,129,.32)"><div class="feat-icon-glow" style="background:linear-gradient(135deg,#10b981,#059669)"></div><svg style="width:22px;height:22px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <h3 style="font-weight:700;color:white;font-size:1rem;margin-bottom:.45rem;letter-spacing:-.02em">Professional PDF Quotes</h3>
+        <p style="font-size:.875rem;line-height:1.65;color:rgba(200,180,160,.55)">Generate branded quotation documents instantly with all specs and pricing.</p>
+      </div>
+      <div class="feat-card tilt-card reveal d4">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 6px 24px rgba(139,92,246,.32)"><div class="feat-icon-glow" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)"></div><svg style="width:22px;height:22px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <h3 style="font-weight:700;color:white;font-size:1rem;margin-bottom:.45rem;letter-spacing:-.02em">Multi-user Platform</h3>
+        <p style="font-size:.875rem;line-height:1.65;color:rgba(200,180,160,.55)">Role-based access with admin approval. Manage your entire sales team.</p>
+      </div>
+      <div class="feat-card tilt-card reveal d5">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 6px 24px rgba(245,158,11,.32)"><div class="feat-icon-glow" style="background:linear-gradient(135deg,#f59e0b,#d97706)"></div><svg style="width:22px;height:22px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <h3 style="font-weight:700;color:white;font-size:1rem;margin-bottom:.45rem;letter-spacing:-.02em">Dynamic Paper Rates</h3>
+        <p style="font-size:.875rem;line-height:1.65;color:rgba(200,180,160,.55)">Admin-managed rates by BF and GSM. Update once, reflected everywhere instantly.</p>
+      </div>
+      <div class="feat-card tilt-card reveal d6">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 6px 24px rgba(239,68,68,.32)"><div class="feat-icon-glow" style="background:linear-gradient(135deg,#ef4444,#dc2626)"></div><svg style="width:22px;height:22px;color:white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+        <h3 style="font-weight:700;color:white;font-size:1rem;margin-bottom:.45rem;letter-spacing:-.02em">Multi-ply Calculations</h3>
+        <p style="font-size:.875rem;line-height:1.65;color:rgba(200,180,160,.55)">Supports 3-ply, 5-ply, and 7-ply configurations with per-layer material costing.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="py-20 relative z-10">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6">
+    <div class="cta-card p-12 text-center reveal-scale">
+      <div class="inline-flex items-center gap-2 mb-6" style="background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.22);border-radius:999px;padding:.35rem .9rem;font-size:.78rem;font-weight:600;color:#fb923c"><svg style="width:12px;height:12px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Get Started Today</div>
+      <h2 style="font-size:2.2rem;font-weight:800;color:white;letter-spacing:-.03em;margin-bottom:1rem;font-family:'Space Grotesk',sans-serif">Start Creating Accurate<br>Quotations in <span class="accent-text">Minutes</span></h2>
+      <p style="font-size:.95rem;color:rgba(200,180,160,.55);margin-bottom:2rem;max-width:400px;margin-left:auto;margin-right:auto;line-height:1.7">Join packaging professionals using BoxCraft Pro to win more business.</p>
+      <div class="flex gap-3 justify-center flex-wrap">
+        {% if user.is_authenticated %}
+        <a href="/estimator/" class="btn-primary" style="padding:.8rem 2rem;font-size:.95rem"><svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Create a Quotation</a>
+        {% else %}
+        <a href="/register/" class="btn-primary" style="padding:.8rem 2rem;font-size:.95rem"><svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>Create Free Account</a>
+        <a href="/login/" class="btn-secondary" style="padding:.8rem 2rem;font-size:.95rem">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="relative z-10" style="background:rgba(0,0,0,.35);border-top:1px solid rgba(255,255,255,.06)">
+  <!-- Top footer -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-14">
+    <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+
+      <!-- Brand column -->
+      <div class="lg:col-span-2">
+        <a href="/" style="text-decoration:none;display:inline-flex;align-items:center;gap:10px;margin-bottom:1.1rem">
+          <div style="height:34px;width:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f97316,#ea580c);box-shadow:0 2px 14px rgba(249,115,22,.4)">
+            <svg style="height:15px;width:15px;color:white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          <span style="font-size:15px;font-weight:700;letter-spacing:-.025em;color:white;font-family:'Space Grotesk',sans-serif">BoxCraft <span style="color:#fb923c">Pro</span></span>
+        </a>
+        <p style="font-size:.875rem;line-height:1.75;color:rgba(200,180,160,.45);max-width:300px;margin-bottom:1.5rem">Professional corrugated box costing platform. Generate accurate quotations in seconds with multi-ply support and real-time cost estimation.</p>
+        <!-- Social media links -->
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <!-- LinkedIn -->
+          <a href="https://linkedin.com" target="_blank" rel="noopener" title="LinkedIn" style="width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:rgba(200,180,160,.55);text-decoration:none;transition:background .2s,color .2s,border-color .2s;flex-shrink:0" onmouseover="this.style.background='rgba(10,102,194,.2)';this.style.borderColor='rgba(10,102,194,.4)';this.style.color='#60a5fa'" onmouseout="this.style.background='rgba(255,255,255,.06)';this.style.borderColor='rgba(255,255,255,.09)';this.style.color='rgba(200,180,160,.55)'">
+            <svg style="width:15px;height:15px" fill="currentColor" viewBox="0 0 24 24"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+          </a>
+          <!-- Twitter / X -->
+          <a href="https://twitter.com" target="_blank" rel="noopener" title="Twitter / X" style="width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:rgba(200,180,160,.55);text-decoration:none;transition:background .2s,color .2s,border-color .2s;flex-shrink:0" onmouseover="this.style.background='rgba(255,255,255,.12)';this.style.borderColor='rgba(255,255,255,.22)';this.style.color='white'" onmouseout="this.style.background='rgba(255,255,255,.06)';this.style.borderColor='rgba(255,255,255,.09)';this.style.color='rgba(200,180,160,.55)'">
+            <svg style="width:14px;height:14px" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          </a>
+          <!-- Instagram -->
+          <a href="https://instagram.com" target="_blank" rel="noopener" title="Instagram" style="width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:rgba(200,180,160,.55);text-decoration:none;transition:background .2s,color .2s,border-color .2s;flex-shrink:0" onmouseover="this.style.background='rgba(225,48,108,.15)';this.style.borderColor='rgba(225,48,108,.35)';this.style.color='#f472b6'" onmouseout="this.style.background='rgba(255,255,255,.06)';this.style.borderColor='rgba(255,255,255,.09)';this.style.color='rgba(200,180,160,.55)'">
+            <svg style="width:15px;height:15px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          </a>
+          <!-- Facebook -->
+          <a href="https://facebook.com" target="_blank" rel="noopener" title="Facebook" style="width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:rgba(200,180,160,.55);text-decoration:none;transition:background .2s,color .2s,border-color .2s;flex-shrink:0" onmouseover="this.style.background='rgba(24,119,242,.15)';this.style.borderColor='rgba(24,119,242,.35)';this.style.color='#60a5fa'" onmouseout="this.style.background='rgba(255,255,255,.06)';this.style.borderColor='rgba(255,255,255,.09)';this.style.color='rgba(200,180,160,.55)'">
+            <svg style="width:15px;height:15px" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+          </a>
+          <!-- YouTube -->
+          <a href="https://youtube.com" target="_blank" rel="noopener" title="YouTube" style="width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:rgba(200,180,160,.55);text-decoration:none;transition:background .2s,color .2s,border-color .2s;flex-shrink:0" onmouseover="this.style.background='rgba(255,0,0,.12)';this.style.borderColor='rgba(255,0,0,.3)';this.style.color='#f87171'" onmouseout="this.style.background='rgba(255,255,255,.06)';this.style.borderColor='rgba(255,255,255,.09)';this.style.color='rgba(200,180,160,.55)'">
+            <svg style="width:15px;height:15px" fill="currentColor" viewBox="0 0 24 24"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58a2.78 2.78 0 0 0 1.95 1.95C5.12 20 12 20 12 20s6.88 0 8.59-.47a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon fill="white" points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg>
+          </a>
+          <!-- WhatsApp -->
+          <a href="https://wa.me/" target="_blank" rel="noopener" title="WhatsApp" style="width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);color:rgba(200,180,160,.55);text-decoration:none;transition:background .2s,color .2s,border-color .2s;flex-shrink:0" onmouseover="this.style.background='rgba(37,211,102,.12)';this.style.borderColor='rgba(37,211,102,.3)';this.style.color='#4ade80'" onmouseout="this.style.background='rgba(255,255,255,.06)';this.style.borderColor='rgba(255,255,255,.09)';this.style.color='rgba(200,180,160,.55)'">
+            <svg style="width:15px;height:15px" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Product links -->
+      <div>
+        <p style="font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(200,180,160,.35);margin-bottom:1rem">Product</p>
+        <div style="display:flex;flex-direction:column;gap:.55rem">
+          <a href="{% if user.is_authenticated %}/estimator/{% else %}/login/{% endif %}" style="font-size:.875rem;color:rgba(200,180,160,.55);text-decoration:none;transition:color .18s" onmouseover="this.style.color='#fb923c'" onmouseout="this.style.color='rgba(200,180,160,.55)'">Cost Estimator</a>
+          <a href="{% if user.is_authenticated %}/dashboard/{% else %}/login/{% endif %}" style="font-size:.875rem;color:rgba(200,180,160,.55);text-decoration:none;transition:color .18s" onmouseover="this.style.color='#fb923c'" onmouseout="this.style.color='rgba(200,180,160,.55)'">Dashboard</a>
+          <a href="{% if user.is_authenticated %}/box-visualizer/{% else %}/login/{% endif %}" style="font-size:.875rem;color:rgba(200,180,160,.55);text-decoration:none;transition:color .18s" onmouseover="this.style.color='#fb923c'" onmouseout="this.style.color='rgba(200,180,160,.55)'">3D Visualizer</a>
+          <a href="#features" style="font-size:.875rem;color:rgba(200,180,160,.55);text-decoration:none;transition:color .18s" onmouseover="this.style.color='#fb923c'" onmouseout="this.style.color='rgba(200,180,160,.55)'">Features</a>
+        </div>
+      </div>
+
+      <!-- Account links -->
+      <div>
+        <p style="font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(200,180,160,.35);margin-bottom:1rem">Account</p>
+        <div style="display:flex;flex-direction:column;gap:.55rem">
+          {% if user.is_authenticated %}
+          <a href="/profile/" style="font-size:.875rem;color:rgba(200,180,160,.55);text-decoration:none;transition:color .18s" onmouseover="this.style.color='#fb923c'" onmouseout="this.style.color='rgba(200,180,160,.55)'">My Profile</a>
+          <a href="/logout/" style="font-size:.875rem;color:rgba(200,180,160,.55);text-decoration:none;transition:color .18s" onmouseover="this.style.color='#fb923c'" onmouseout="this.style.color='rgba(200,180,160,.55)'">Sign Out</a>
+          {% else %}
+          <a href="/login/" style="font-size:.875rem;color:rgba(200,180,160,.55);text-decoration:none;transition:color .18s" onmouseover="this.style.color='#fb923c'" onmouseout="this.style.color='rgba(200,180,160,.55)'">Sign In</a>
+          <a href="/register/" style="font-size:.875rem;color:rgba(200,180,160,.55);text-decoration:none;transition:color .18s" onmouseover="this.style.color='#fb923c'" onmouseout="this.style.color='rgba(200,180,160,.55)'">Create Account</a>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bottom bar -->
+  <div style="border-top:1px solid rgba(255,255,255,.05);padding:1.2rem 0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p style="font-size:.78rem;color:rgba(200,180,160,.28)">© 2025 BoxCraft Pro. Professional corrugated box costing platform.</p>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div style="width:6px;height:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.6)"></div>
+        <span style="font-size:.74rem;color:rgba(200,180,160,.3)">All systems operational</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+@keyframes box-rotate{0%{transform:rotateY(0deg) rotateX(15deg)}100%{transform:rotateY(360deg) rotateX(15deg)}}
+</style>
+{% endblock %}
